@@ -2,6 +2,11 @@
 
 ## Novità della Versione 1.2.0 (Minor)
 
+### 📣 Nuova Cabina Marketing, Compleanni & Premi 1-Click
+- **Compleanni in arrivo**: vedi subito chi compie gli anni oggi e nei prossimi 7, 30 o 60 giorni, crei con un clic il Buono Compleanno dedicato e invii gli auguri personalizzati su WhatsApp o Email con il link del regalo già allegato.
+- **Clienti quasi a premio & inattivi**: scopri chi è vicinissimo a sbloccare un premio fedeltà (per mandargli la tessera punti) e chi manca dal locale da oltre 45 giorni per invitarlo a tornare.
+- **Inviti VIP & controllo rubrica**: invii inviti mirati ai tuoi migliori clienti con il loro nome e vedi subito a quanti clienti manca ancora la data di nascita in archivio.
+
 ### 🎨 Studio Grafico AI per le tue promozioni
 - **Volantino completo da una tua frase**: scrivi con parole semplici cosa vuoi promuovere (piatti, giorno, prezzo o sconto) e l'intelligenza artificiale imposta da sola occhiello, titolo, descrizione, sigillo prezzo, stile grafico, colori, foto di sfondo su misura e anche la didascalia pronta per WhatsApp e social.
 - **Massima libertà di ritocco**: puoi modificare ogni scritta, cambiare stile (`Gourmet & Luxury`, `Social Impact`, `Poster & Volantino`), regolare la luminosità della foto oppure rigenerare solo i testi o solo l'immagine.
