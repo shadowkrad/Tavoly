@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import VisiteVetrinaCard from "./VisiteVetrinaCard";
 
 interface BuonoBreve {
   id: string;
@@ -334,6 +335,9 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
           <span className="text-xs font-black bg-white/20 px-2.5 py-1 rounded-lg">Apri →</span>
         </a>
       </div>
+
+      {/* Statistiche & Grafico Visite Vetrina (da Taaaac Core) */}
+      <VisiteVetrinaCard />
 
       {/* Salute Rubrica CRM */}
       {stats && (
