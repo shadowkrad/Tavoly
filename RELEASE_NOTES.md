@@ -2,11 +2,10 @@
 
 ## Novità della Versione 1.2.0 (Minor)
 
-### 🎨 Studio Grafico per le tue promozioni
-- **Nuova pagina Studio Grafico** nella sezione Marketing: crei locandine, post e storie in pochi secondi, con il tuo logo, i tuoi contatti e il QR code che porta alle prenotazioni.
-- **Idee pronte** per il tuo settore: scegli, cambia testo e prezzo quando vuoi e vedi subito l'anteprima.
-- **Sfondo professionale creato dall'intelligenza artificiale** (con un limite giornaliero), oppure colori pronti se preferisci.
-- **Scarica l'immagine** per Instagram, Facebook e WhatsApp, oppure **stampa il volantino A4**.
+### 🎨 Studio Grafico AI per le tue promozioni
+- **Volantino completo da una tua frase**: scrivi con parole semplici cosa vuoi promuovere (piatti, giorno, prezzo o sconto) e l'intelligenza artificiale imposta da sola occhiello, titolo, descrizione, sigillo prezzo, stile grafico, colori, foto di sfondo su misura e anche la didascalia pronta per WhatsApp e social.
+- **Massima libertà di ritocco**: puoi modificare ogni scritta, cambiare stile (`Gourmet & Luxury`, `Social Impact`, `Poster & Volantino`), regolare la luminosità della foto oppure rigenerare solo i testi o solo l'immagine.
+- **Scarica o stampa subito**: esporta l'immagine HD per Storie, Post Instagram/Facebook e WhatsApp, oppure stampa il volantino A4 con il tuo logo e il QR code per prenotare.
 
 ---
 
