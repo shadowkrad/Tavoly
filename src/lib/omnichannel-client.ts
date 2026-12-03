@@ -159,7 +159,7 @@ export async function syncOmnichannelChannels(params: {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-taaaac-key": process.env.TAAAAC_INTERNAL_KEY || "taaaac-secret-mesh-key",
+          "x-taaaac-key": process.env.TAAAAC_INTERNAL_KEY || "",
         },
         body: JSON.stringify({
           tenantDomain,
@@ -219,7 +219,7 @@ export async function fetchOmnichannelStatus(): Promise<OmnichannelStatusResult>
       const endpoint = `${baseUrl.replace(/\/$/, "")}/api/internal/sync/status?domain=${encodeURIComponent(tenantDomain)}`;
       const res = await fetch(endpoint, {
         headers: {
-          "x-taaaac-key": process.env.TAAAAC_INTERNAL_KEY || "taaaac-secret-mesh-key",
+          "x-taaaac-key": process.env.TAAAAC_INTERNAL_KEY || "",
         },
         signal: AbortSignal.timeout(5000),
       });
@@ -270,7 +270,7 @@ export async function triggerGoogleReviewBooster(params: {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-taaaac-key": process.env.TAAAAC_INTERNAL_KEY || "taaaac-secret-mesh-key",
+          "x-taaaac-key": process.env.TAAAAC_INTERNAL_KEY || "",
         },
         body: JSON.stringify({
           tenantDomain,

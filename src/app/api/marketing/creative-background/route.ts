@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     try {
       const res = await fetch(`${base.replace(/\/$/, "")}/api/internal/creative/generate-background`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-taaaac-key": process.env.TAAAAC_INTERNAL_KEY || "taaaac-secret-mesh-key" },
+        headers: { "Content-Type": "application/json", "x-taaaac-key": process.env.TAAAAC_INTERNAL_KEY || "" },
         body: JSON.stringify(payload),
         cache: "no-store",
         signal: AbortSignal.timeout(55000),
