@@ -26,7 +26,7 @@ export async function sendStaffTelegramMessage(htmlText: string): Promise<{ ok: 
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-taaaac-key": process.env.TAAAAC_INTERNAL_KEY || "taaaac-secret-mesh-key",
+          "x-taaaac-key": process.env.TAAAAC_INTERNAL_KEY || "",
         },
         body: JSON.stringify({ tenantDomain: targetDomain, kind: "STAFF", text: htmlText }),
         signal: AbortSignal.timeout(6000),

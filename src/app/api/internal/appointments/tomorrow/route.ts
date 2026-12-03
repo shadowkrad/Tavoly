@@ -5,9 +5,9 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   const secretHeader = req.headers.get("x-taaaac-core-secret");
-  const expectedSecret = process.env.TAAAAC_INTERNAL_SECRET || "taaaac-internal-key";
+  const expectedSecret = process.env.TAAAAC_INTERNAL_SECRET || "";
 
-  if (!secretHeader || secretHeader !== expectedSecret) {
+  if (!expectedSecret || !secretHeader || secretHeader !== expectedSecret) {
     return NextResponse.json({ error: "Accesso non autorizzato" }, { status: 401 });
   }
 
