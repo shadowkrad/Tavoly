@@ -2,6 +2,9 @@
 
 ## Novità della Versione 1.2.0 (Minor)
 
+### 📈 Visite della Vetrina Online con Grafico (7 / 30 giorni)
+- **Contatore e grafico interattivo delle visite** nella sezione Marketing: vedi quante persone aprono il tuo sito, il menù e la pagina prenotazioni (oggi, ieri, ultimi 7 e 30 giorni, con bot esclusi e senza cookie invasivi) per misurare subito il risultato delle tue promozioni.
+
 ### 📣 Nuova Cabina Marketing, Compleanni & Premi 1-Click
 - **Compleanni in arrivo**: vedi subito chi compie gli anni oggi e nei prossimi 7, 30 o 60 giorni, crei con un clic il Buono Compleanno dedicato e invii gli auguri personalizzati su WhatsApp o Email con il link del regalo già allegato.
 - **Clienti quasi a premio & inattivi**: scopri chi è vicinissimo a sbloccare un premio fedeltà (per mandargli la tessera punti) e chi manca dal locale da oltre 45 giorni per invitarlo a tornare.
