@@ -14,6 +14,7 @@
 - **Volantino completo da una tua frase**: scrivi con parole semplici cosa vuoi promuovere (piatti, giorno, prezzo o sconto) e l'intelligenza artificiale imposta da sola occhiello, titolo, descrizione, sigillo prezzo, stile grafico, colori, foto di sfondo su misura e anche la didascalia pronta per WhatsApp e social.
 - **Massima libertà di ritocco**: puoi modificare ogni scritta, cambiare stile (`Gourmet & Luxury`, `Social Impact`, `Poster & Volantino`), regolare la luminosità della foto oppure rigenerare solo i testi o solo l'immagine.
 - **Scarica o stampa subito**: esporta l'immagine HD per Storie, Post Instagram/Facebook e WhatsApp, oppure stampa il volantino A4 con il tuo logo e il QR code per prenotare.
+- **⚡ Lampi Taaaac inclusi ogni mese**: hai 12 Lampi mensili inclusi per creare sfondi fotografici AI (i ritocchi a testi e colori sono sempre illimitati e gratuiti) e puoi richiedere una ricarica extra con un clic.
 
 ---
 

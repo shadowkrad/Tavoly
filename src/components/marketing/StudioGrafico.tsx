@@ -23,13 +23,22 @@ interface Attivita {
   coloreSecondario: string;
 }
 
+interface StatoLampi {
+  mensiliInclusi: number;
+  mensiliUsati: number;
+  mensiliRestanti: number;
+  extraDisponibili: number;
+  totaleDisponibili: number;
+  illimitato: boolean;
+}
+
 type FormatoId = "STORIA" | "POST" | "VOLANTINO";
 type StileId = "GLASS" | "MODERN" | "SPLIT";
 type AccentoId = "ORO" | "SMERALDO" | "RUBINO" | "ZAFFIRO" | "ROSA";
 type ModalitaVolantino = "COMPLETO" | "SOLO_TESTI" | "SOLO_SFONDO";
 
 const STILI: Array<{ id: StileId; nome: string; icona: string; desc: string }> = [
-  { id: "GLASS", nome: "Gourmet & Luxury", icona: "👑", desc: "Cornice oro fine dining, sigillo di classe e simmetria elegante" },
+  { id: "GLASS", nome: "Luxury & Signature", icona: "👑", desc: "Cornice oro editoriale, sigillo di classe e simmetria elegante" },
   { id: "MODERN", nome: "Social Impact", icona: "⚡", desc: "Foto viva a tutto schermo, titolo bold cinematografico" },
   { id: "SPLIT", nome: "Poster & Volantino", icona: "📄", desc: "Finestra fotografica e fascia promozionale, perfetto da stampare" },
 ];
@@ -59,8 +68,10 @@ const SFUMATURE_BASE: Array<{ id: string; nome: string; a?: string; b?: string }
 const PLACEHOLDER_SETTORE: Record<string, string> = {
   ristorazione: "Es. Giovedì 12 dicembre serata fritto di mare croccante + calice di Prosecco a 28€, posti limitati",
   estetica: "Es. Promo d'inverno: pulizia viso profonda + massaggio rilassante a soli 49€ invece di 65€",
-  parrucchiere: "Es. Martedì e mercoledì piega + trattamento ristrutturante a 29€, solo su prenotazione",
+  parrucchiere: "Es. Giovedì poltrona relax: taglio sartoriale + rituale barba con panno caldo a soli 32€",
+  tecnico: "Es. Revisione caldaia + controllo fumi e bollino blu a 79€, prenota prima del freddo",
   retail: "Es. Weekend di sconti -20% su tutta la nuova collezione invernale in negozio",
+  artigiano: "Es. Apertura straordinaria in atelier: nuova collezione gioielli e pezzi unici fatti a mano",
 };
 
 function righe(testo: string, maxCaratteri: number, maxRighe: number): string[] {
@@ -101,11 +112,12 @@ function bozzaEmergenzaClient(settore: string, richiesta: string, formato: Forma
   if (mGiorno) kicker = `✦ ${mGiorno[0].toUpperCase().slice(0, 30)} ✦`;
 
   let stile: StileId = formato === "VOLANTINO" ? "SPLIT" : "GLASS";
-  if (/aperitiv|dj|party|social|burger|birra|lampo/i.test(low)) stile = "MODERN";
-  let accento: AccentoId = settore === "estetica" ? "ROSA" : "ORO";
-  if (/natale|saldi|sconto|black friday|pizza|carne/i.test(low)) accento = "RUBINO";
-  else if (/mare|pesce|fritto|estate/i.test(low)) accento = "ZAFFIRO";
-  else if (/bio|natura|benessere|erbe/i.test(low)) accento = "SMERALDO";
+  if (/aperitiv|dj|party|social|burger|birra|lampo|flash/i.test(low)) stile = "MODERN";
+  let accento: AccentoId =
+    settore === "estetica" ? "ROSA" : settore === "tecnico" ? "ZAFFIRO" : settore === "retail" ? "SMERALDO" : "ORO";
+  if (/natale|saldi|sconto|black friday|pizza|carne|urgen/i.test(low)) accento = "RUBINO";
+  else if (/mare|pesce|fritto|estate|clima|idraul/i.test(low)) accento = "ZAFFIRO";
+  else if (/bio|natura|benessere|erbe|eco/i.test(low)) accento = "SMERALDO";
   else if (/viso|spa|massagg|bellezza|mamma/i.test(low)) accento = "ROSA";
 
   const senzaPrezzo = testo.replace(/(?:a\s+soli\s+|solo\s+)?\d{1,4}(?:[.,]\d{1,2})?\s*(?:€|euro)\b/gi, "").replace(/\s+/g, " ").trim();
@@ -131,7 +143,9 @@ async function aDataUrl(url: string): Promise<string | null> {
 }
 
 export default function StudioGrafico({ settore, presets }: { settore: string; presets: PresetCampagna[] }) {
-  const accentoIniziale: AccentoId = settore === "estetica" ? "ROSA" : "ORO";
+  const accentoIniziale: AccentoId =
+    settore === "estetica" ? "ROSA" : settore === "tecnico" ? "ZAFFIRO" : settore === "retail" ? "SMERALDO" : "ORO";
+  const suSfondoScuro = settore === "parrucchiere";
   const primo = presets[0];
 
   const [att, setAtt] = useState<Attivita | null>(null);
@@ -158,6 +172,13 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
   const [vistaMockup, setVistaMockup] = useState(false);
   const [mostraRifinitura, setMostraRifinitura] = useState(true);
   const [stato, setStato] = useState<{ tipo: "ok" | "err" | "carico"; testo: string } | null>(null);
+  const [lampi, setLampi] = useState<StatoLampi | null>(null);
+  const [isAmbienteDemo, setIsAmbienteDemo] = useState(false);
+  const [mostraRicarica, setMostraRicarica] = useState(false);
+  const [pacchettoRicarica, setPacchettoRicarica] = useState<12 | 25 | 50>(25);
+  const [notaRicarica, setNotaRicarica] = useState("");
+  const [invioRicarica, setInvioRicarica] = useState(false);
+  const [esitoRicarica, setEsitoRicarica] = useState<{ ok: boolean; testo: string } | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
 
   useEffect(() => {
@@ -170,6 +191,16 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
         }
       })
       .catch(() => setStato({ tipo: "err", testo: "Non riesco a leggere i dati dell'attività" }));
+
+    fetch("/api/marketing/creative-credits", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.ok) {
+          setIsAmbienteDemo(Boolean(d.isDemo));
+          if (d.lampi) setLampi(d.lampi);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const f = FORMATI[formato];
@@ -235,6 +266,10 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
       });
       const d = await r.json();
 
+      if (d?.isDemo !== undefined) setIsAmbienteDemo(Boolean(d.isDemo));
+      if (d?.lampi) setLampi(d.lampi);
+      if (d?.code === "LAMPI_ESAURITI") setMostraRicarica(true);
+
       if (d?.ok) {
         if (d.proposta && modalita !== "SOLO_SFONDO") {
           applicaProposta(d.proposta);
@@ -250,13 +285,12 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
             testo:
               modalita === "SOLO_TESTI"
                 ? "Testi, stile e didascalia aggiornati dall'AI!"
-                : `Volantino creato su misura! Sfondi AI rimasti oggi: ${d.restanti ?? "?"}`,
+                : `Volantino creato su misura! Lampi Taaaac disponibili: ${d.restanti ?? "?"}`,
           });
         }
         return;
       }
 
-      // Se il Core non e' ancora aggiornato o manca la chiave su demo, applichiamo comunque una bozza locale sui testi
       if (modalita !== "SOLO_SFONDO" && (d?.code === "CORE_DA_AGGIORNARE" || d?.code === "CHIAVE_INTERNA")) {
         applicaProposta(bozzaEmergenzaClient(settore, testoRichiesta, formato));
       }
@@ -266,6 +300,29 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
       });
     } catch {
       setStato({ tipo: "err", testo: "Collegamento non riuscito, riprova tra poco." });
+    }
+  }
+
+  async function richiediRicaricaLampi() {
+    setInvioRicarica(true);
+    setEsitoRicarica(null);
+    try {
+      const r = await fetch("/api/marketing/creative-credits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pacchetto: pacchettoRicarica, nota: notaRicarica }),
+      });
+      const d = await r.json();
+      if (r.ok && d?.ok) {
+        setEsitoRicarica({ ok: true, testo: d.message || "Richiesta inviata a Taaaac!" });
+        setNotaRicarica("");
+      } else {
+        setEsitoRicarica({ ok: false, testo: d?.message || "Impossibile inviare la richiesta ora." });
+      }
+    } catch {
+      setEsitoRicarica({ ok: false, testo: "Errore di collegamento, riprova tra poco." });
+    } finally {
+      setInvioRicarica(false);
     }
   }
 
@@ -350,7 +407,6 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
     w.document.close();
   }
 
-  // --- CALCOLI TIPOGRAFICI E GEOMETRICI PROPORZIONATI ---
   const isStory = formato === "STORIA";
   const isVolantino = formato === "VOLANTINO";
   const big = f.w >= 1240 ? 1.15 : 1;
@@ -419,7 +475,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
       <div className="grid lg:grid-cols-[1fr_410px] gap-6 items-start">
         {/* COLONNA SINISTRA: ANTEPRIMA GRAFICA */}
         <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-2.5 rounded-2xl border border-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-white text-slate-900 p-2.5 rounded-2xl border border-slate-200">
             <div className="flex flex-wrap gap-1.5">
               {(Object.keys(FORMATI) as FormatoId[]).map((k) => (
                 <button
@@ -451,10 +507,14 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
               {vistaMockup ? "📱 Vista Dispositivo" : "👁️ Vista Pura"}
             </button>
           </div>
-          <p className="text-xs text-slate-500 px-1">{f.hint}</p>
+          <p className={`text-xs px-1 ${suSfondoScuro ? "text-slate-300" : "text-slate-500"}`}>{f.hint}</p>
 
           {/* Area Canvas SVG */}
-          <div className="bg-slate-950/5 border border-slate-200/80 rounded-3xl p-4 sm:p-8 flex items-center justify-center min-h-[500px]">
+          <div
+            className={`border rounded-3xl p-4 sm:p-8 flex items-center justify-center min-h-[500px] ${
+              suSfondoScuro ? "bg-slate-900/70 border-slate-800" : "bg-slate-950/5 border-slate-200/80"
+            }`}
+          >
             <div
               className={`transition-all duration-300 ${
                 vistaMockup && isStory
@@ -513,7 +573,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                   </>
                 )}
 
-                {/* STILE 1: GOURMET & LUXURY */}
+                {/* STILE 1: LUXURY */}
                 {stile === "GLASS" && (
                   <g>
                     <rect
@@ -781,7 +841,111 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
         </div>
 
         {/* COLONNA DESTRA: PROMPT AI + RIFINITURA + EXPORT */}
-        <div className="space-y-4 bg-white border border-slate-200/90 rounded-3xl p-5 shadow-xs">
+        <div className="space-y-4 bg-white text-slate-900 border border-slate-200/90 rounded-3xl p-5 shadow-xs">
+          {/* BARRA CREDITO: ⚡ LAMPI TAAAAC */}
+          {isAmbienteDemo ? (
+            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs">
+              <span className="font-bold text-amber-900 flex items-center gap-1.5">
+                <span>🧪</span> Ambiente Demo Pubblico
+              </span>
+              <span className="text-[11px] font-semibold text-amber-800">Foto AI riservata ai clienti</span>
+            </div>
+          ) : lampi ? (
+            <div
+              className={`rounded-2xl border p-3 space-y-2 ${
+                !lampi.illimitato && lampi.totaleDisponibili <= 0
+                  ? "bg-rose-50/80 border-rose-200"
+                  : "bg-slate-50/90 border-slate-200/90"
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-base">⚡</span>
+                  <div>
+                    <p className="text-xs font-black text-slate-900">
+                      {lampi.illimitato
+                        ? "Lampi Taaaac Illimitati"
+                        : `${lampi.totaleDisponibili} Lampi Taaaac disponibili`}
+                    </p>
+                    {!lampi.illimitato && (
+                      <p className="text-[11px] text-slate-500">
+                        {lampi.mensiliRestanti}/{lampi.mensiliInclusi} inclusi questo mese
+                        {lampi.extraDisponibili > 0 ? ` · +${lampi.extraDisponibili} da ricarica` : ""}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                {!lampi.illimitato && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMostraRicarica((v) => !v);
+                      setEsitoRicarica(null);
+                    }}
+                    className={`px-2.5 py-1 rounded-xl text-[11px] font-black transition cursor-pointer ${
+                      lampi.totaleDisponibili <= 0
+                        ? "bg-rose-600 hover:bg-rose-700 text-white shadow-xs"
+                        : "bg-indigo-100 hover:bg-indigo-200 text-indigo-800"
+                    }`}
+                  >
+                    {mostraRicarica ? "Chiudi" : "⚡ Ricarica"}
+                  </button>
+                )}
+              </div>
+
+              {(mostraRicarica || (!lampi.illimitato && lampi.totaleDisponibili <= 0)) && !lampi.illimitato && (
+                <div className="pt-2 border-t border-slate-200/80 space-y-2.5">
+                  <p className="text-[11px] text-slate-600 leading-relaxed">
+                    {lampi.totaleDisponibili <= 0
+                      ? "Hai utilizzato tutti i Lampi AI del mese (i ritocchi manuali a testi e colori restano sempre gratuiti!). Chiedi una ricarica a Taaaac:"
+                      : "Ti servono più locandine fotografiche questo mese? Richiedi un pacchetto extra di Lampi Taaaac (non scadono a fine mese):"}
+                  </p>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {([12, 25, 50] as const).map((q) => (
+                      <button
+                        key={q}
+                        type="button"
+                        onClick={() => setPacchettoRicarica(q)}
+                        className={`py-1.5 rounded-xl text-xs font-black border transition cursor-pointer ${
+                          pacchettoRicarica === q
+                            ? "bg-indigo-600 text-white border-indigo-600"
+                            : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                        }`}
+                      >
+                        +{q} ⚡
+                      </button>
+                    ))}
+                  </div>
+                  <input
+                    value={notaRicarica}
+                    maxLength={140}
+                    onChange={(e) => setNotaRicarica(e.target.value)}
+                    placeholder="Nota opzionale (es. promo festività)"
+                    className="w-full rounded-xl border border-slate-200 bg-white text-slate-900 px-3 py-1.5 text-xs"
+                  />
+                  <button
+                    type="button"
+                    disabled={invioRicarica}
+                    onClick={richiediRicaricaLampi}
+                    className="w-full py-2 rounded-xl text-xs font-black bg-slate-900 hover:bg-black text-white transition disabled:opacity-60 cursor-pointer"
+                  >
+                    {invioRicarica ? "Invio richiesta…" : `Richiedi +${pacchettoRicarica} Lampi a Taaaac`}
+                  </button>
+                  {esitoRicarica && (
+                    <p
+                      className={`text-[11px] font-semibold p-2 rounded-xl ${
+                        esitoRicarica.ok ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-amber-50 text-amber-900 border border-amber-200"
+                      }`}
+                    >
+                      {esitoRicarica.ok ? "✅ " : "ℹ️ "}
+                      {esitoRicarica.testo}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : null}
+
           {/* 1. BOX PRINCIPALE: DESCRIVI LE ESIGENZE -> VOLANTINO COMPLETO */}
           <div className="bg-gradient-to-br from-indigo-50/90 via-white to-amber-50/50 border border-indigo-200/80 rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
@@ -804,7 +968,6 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
               className="w-full border border-indigo-200/90 bg-white rounded-xl px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
 
-            {/* Spunti rapidi dal settore */}
             <div className="space-y-1">
               <p className="text-[11px] font-semibold text-slate-500">Oppure parti da un&apos;idea pronta:</p>
               <div className="flex flex-wrap gap-1.5">
@@ -824,34 +987,39 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
             <button
               type="button"
               onClick={() => generaDaPrompt("COMPLETO")}
-              disabled={stato?.tipo === "carico"}
-              className="w-full px-4 py-3 rounded-xl text-xs font-black uppercase tracking-wide bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-200 transition disabled:opacity-60 flex items-center justify-center gap-2"
+              disabled={stato?.tipo === "carico" || Boolean(!isAmbienteDemo && lampi && !lampi.illimitato && lampi.totaleDisponibili <= 0)}
+              className="w-full px-4 py-3 rounded-xl text-xs font-black uppercase tracking-wide bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-200 transition disabled:opacity-50 flex items-center justify-center gap-2"
             >
               <span>{stato?.tipo === "carico" ? "⏳" : "✨"}</span>
-              {stato?.tipo === "carico" ? "Creazione in corso…" : "Genera Volantino Completo con AI"}
+              {stato?.tipo === "carico"
+                ? "Creazione in corso…"
+                : !isAmbienteDemo && lampi && !lampi.illimitato && lampi.totaleDisponibili <= 0
+                  ? "Lampi esauriti — Richiedi ricarica sopra"
+                  : isAmbienteDemo
+                    ? "Prova Anteprima Testi (Demo)"
+                    : "Genera Volantino Completo (1 ⚡ Lampo)"}
             </button>
 
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => generaDaPrompt("SOLO_TESTI")}
-                disabled={stato?.tipo === "carico"}
-                className="px-2.5 py-2 rounded-xl text-[11px] font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition disabled:opacity-60"
+                disabled={stato?.tipo === "carico" || Boolean(!isAmbienteDemo && lampi && !lampi.illimitato && lampi.totaleDisponibili <= 0)}
+                className="px-2.5 py-2 rounded-xl text-[11px] font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition disabled:opacity-50"
               >
                 ✍️ Rigenera solo testi
               </button>
               <button
                 type="button"
                 onClick={() => generaDaPrompt("SOLO_SFONDO")}
-                disabled={stato?.tipo === "carico"}
-                className="px-2.5 py-2 rounded-xl text-[11px] font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition disabled:opacity-60"
+                disabled={stato?.tipo === "carico" || isAmbienteDemo || Boolean(lampi && !lampi.illimitato && lampi.totaleDisponibili <= 0)}
+                className="px-2.5 py-2 rounded-xl text-[11px] font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition disabled:opacity-50"
               >
-                🖼️ Cambia solo foto
+                🖼️ Cambia foto (1 ⚡)
               </button>
             </div>
           </div>
 
-          {/* Notifiche di stato */}
           {stato && (
             <div
               className={`text-xs rounded-xl p-3 flex items-start gap-2 ${
@@ -867,7 +1035,6 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
             </div>
           )}
 
-          {/* Didascalia WhatsApp / Social generata */}
           {didascaliaSocial && (
             <div className="bg-emerald-50/60 border border-emerald-200/80 rounded-2xl p-3.5 space-y-2">
               <div className="flex items-center justify-between">
@@ -891,7 +1058,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
             </div>
           )}
 
-          {/* 2. RIFINITURA MANUALE (sempre disponibile a costo zero) */}
+          {/* 2. RIFINITURA MANUALE */}
           <div className="border-t border-slate-100 pt-3">
             <button
               type="button"
@@ -904,7 +1071,6 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
 
             {mostraRifinitura && (
               <div className="space-y-4 mt-3">
-                {/* Stile Visivo */}
                 <div>
                   <label className="text-[11px] font-bold text-slate-500">Stile Visivo</label>
                   <div className="grid grid-cols-3 gap-2 mt-1.5">
@@ -926,7 +1092,6 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                   </div>
                 </div>
 
-                {/* Colore Accento */}
                 <div>
                   <label className="text-[11px] font-bold text-slate-500">Colore Accento & Sigillo</label>
                   <div className="flex flex-wrap gap-1.5 mt-1.5">
@@ -952,7 +1117,6 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                   </div>
                 </div>
 
-                {/* Sfumatura base (quando non c'e' foto AI o per la fascia del volantino) */}
                 {(!sfondoAI || stile === "SPLIT") && (
                   <div>
                     <label className="text-[11px] font-bold text-slate-500">Tinta di fondo</label>
@@ -990,7 +1154,6 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                   </div>
                 )}
 
-                {/* Campi Testo */}
                 <div className="space-y-2.5">
                   <div>
                     <label className="text-[11px] font-bold text-slate-600">Occhiello superiore</label>
@@ -999,7 +1162,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                       maxLength={40}
                       onChange={(e) => setKicker(e.target.value)}
                       placeholder="es. ✦ EVENTO SPECIALE ✦"
-                      className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-1.5 text-xs"
+                      className="mt-1 w-full border border-slate-200 bg-white text-slate-900 rounded-xl px-3 py-1.5 text-xs"
                     />
                   </div>
                   <div>
@@ -1008,7 +1171,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                       value={titolo}
                       maxLength={60}
                       onChange={(e) => setTitolo(e.target.value)}
-                      className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-1.5 text-sm font-semibold"
+                      className="mt-1 w-full border border-slate-200 bg-white text-slate-900 rounded-xl px-3 py-1.5 text-sm font-semibold"
                     />
                   </div>
                   <div>
@@ -1018,7 +1181,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                       maxLength={120}
                       rows={2}
                       onChange={(e) => setSottotitolo(e.target.value)}
-                      className="mt-1 w-full border border-slate-200 rounded-xl px-3 py-1.5 text-xs"
+                      className="mt-1 w-full border border-slate-200 bg-white text-slate-900 rounded-xl px-3 py-1.5 text-xs"
                     />
                   </div>
                   <div>
@@ -1041,7 +1204,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                       onChange={(e) => setMostraQr(e.target.checked)}
                       className="rounded border-slate-300 text-indigo-600"
                     />
-                    QR prenotazioni
+                    QR vetrina
                   </label>
                   <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
                     <input

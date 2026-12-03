@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isStaffAuthenticated } from "@/lib/auth";
+import { resolveTenantDomain } from "@/lib/taaaac-client";
 
 export const dynamic = "force-dynamic";
 
@@ -10,12 +11,10 @@ function urlsCore(): string[] {
   ];
 }
 
-function dominio(): string {
-  if (process.env.TAAAAC_TENANT_DOMAIN) return process.env.TAAAAC_TENANT_DOMAIN;
-  try {
-    if (process.env.NEXT_PUBLIC_APP_URL) return new URL(process.env.NEXT_PUBLIC_APP_URL).hostname;
-  } catch {}
-  return "demo";
+function dominio(req: NextRequest): string {
+  if (process.env.TAAAAC_TENANT_DOMAIN?.trim()) return process.env.TAAAAC_TENANT_DOMAIN.trim();
+  if (process.env.TAAAAC_DOMAIN?.trim()) return process.env.TAAAAC_DOMAIN.trim();
+  return resolveTenantDomain(req.headers.get("host"));
 }
 
 // Studio Grafico AI (1.2.0): inoltra al Core la richiesta in linguaggio naturale dell'esercente
@@ -31,7 +30,7 @@ export async function POST(req: NextRequest) {
   }
 
   const payload = {
-    tenantDomain: dominio(),
+    tenantDomain: dominio(req),
     settore: typeof body?.settore === "string" ? body.settore : "ristorazione",
     richiesta,
     nomeAttivita: typeof body?.nomeAttivita === "string" ? body.nomeAttivita.slice(0, 60) : "",
