@@ -1,5 +1,13 @@
 # 🚀 Tavoly — Release Notes
 
+## Novità della Versione 1.1.7 (Hotfix / Patch di sicurezza)
+
+### 🔒 Aggiornamento di Sicurezza
+- **Collegamenti interni più protetti**: le comunicazioni tra la tua applicazione e i servizi Taaaac (email, WhatsApp, promemoria e copie di sicurezza) accettano solo le chiavi riservate del server.
+- Nessuna modifica a ciò che vedi e a come lavori: dati, impostazioni e funzioni restano come prima.
+
+---
+
 ## Novità della Versione 1.1.6 (Hotfix / Patch)
 
 ### 🔖 Allineamento di versione

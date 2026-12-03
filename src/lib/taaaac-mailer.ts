@@ -46,7 +46,7 @@ export async function sendNotificationMail(
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "x-taaaac-key": process.env.TAAAAC_INTERNAL_KEY || "taaaac-secret-mesh-key",
+          "x-taaaac-key": process.env.TAAAAC_INTERNAL_KEY || "",
         },
         body: JSON.stringify({
           domain: targetDomain,
