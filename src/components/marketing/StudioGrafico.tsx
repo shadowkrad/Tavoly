@@ -33,14 +33,41 @@ interface StatoLampi {
 }
 
 type FormatoId = "STORIA" | "POST" | "VOLANTINO";
-type StileId = "GLASS" | "MODERN" | "SPLIT";
+type StileId = "GLASS" | "GLASSCARD" | "SHOCK" | "MAGAZINE" | "MODERN" | "SPLIT";
 type AccentoId = "ORO" | "SMERALDO" | "RUBINO" | "ZAFFIRO" | "ROSA";
 type ModalitaVolantino = "COMPLETO" | "SOLO_TESTI" | "SOLO_SFONDO";
+type LivelloAI = "RISPARMIO" | "STANDARD" | "PRO";
+type StileFotoAI = "EDITORIALE" | "MINIMAL" | "NEON" | "ILLUSTRAZIONE";
+type TramaId = "LISCIO" | "BOKEH" | "GRIGLIA" | "ONDE" | "RAGGI";
 
-const STILI: Array<{ id: StileId; nome: string; icona: string; desc: string }> = [
-  { id: "GLASS", nome: "Luxury & Signature", icona: "👑", desc: "Cornice oro editoriale, sigillo di classe e simmetria elegante" },
-  { id: "MODERN", nome: "Social Impact", icona: "⚡", desc: "Foto viva a tutto schermo, titolo bold cinematografico" },
-  { id: "SPLIT", nome: "Poster & Volantino", icona: "📄", desc: "Finestra fotografica e fascia promozionale, perfetto da stampare" },
+const STILI: Array<{ id: StileId; nome: string; icona: string }> = [
+  { id: "GLASS", nome: "Luxury", icona: "👑" },
+  { id: "GLASSCARD", nome: "Glass Card", icona: "🪟" },
+  { id: "SHOCK", nome: "Promo Shock", icona: "🏷️" },
+  { id: "MAGAZINE", nome: "Magazine", icona: "📰" },
+  { id: "MODERN", nome: "Social Impact", icona: "⚡" },
+  { id: "SPLIT", nome: "Poster A4", icona: "📄" },
+];
+
+const LIVELLI_AI: Array<{ id: LivelloAI; nome: string; badge: string; desc: string }> = [
+  { id: "RISPARMIO", nome: "Risparmio", badge: "0 ⚡", desc: "Testi, stile, colori e trama artistica AI senza scalare Lampi" },
+  { id: "STANDARD", nome: "Standard", badge: "1 ⚡", desc: "Foto su misura + testi e impaginazione AI" },
+  { id: "PRO", nome: "Alta Resa", badge: "2 ⚡", desc: "Regia fotografica potenziata per stampa A4 e grandi campagne" },
+];
+
+const STILI_FOTO: Array<{ id: StileFotoAI; nome: string; icona: string }> = [
+  { id: "EDITORIALE", nome: "Calda", icona: "📸" },
+  { id: "MINIMAL", nome: "Studio", icona: "💎" },
+  { id: "NEON", nome: "Neon", icona: "🌆" },
+  { id: "ILLUSTRAZIONE", nome: "Artistica", icona: "🎨" },
+];
+
+const TRAME: Array<{ id: TramaId; nome: string }> = [
+  { id: "BOKEH", nome: "Luce Bokeh" },
+  { id: "RAGGI", nome: "Raggi Scena" },
+  { id: "ONDE", nome: "Onde Seta" },
+  { id: "GRIGLIA", nome: "Luxury Grid" },
+  { id: "LISCIO", nome: "Pulito" },
 ];
 
 const ACCENTI: Record<AccentoId, { nome: string; a: string; b: string; dark: string; textCol: string }> = {
@@ -111,8 +138,11 @@ function bozzaEmergenzaClient(settore: string, richiesta: string, formato: Forma
   );
   if (mGiorno) kicker = `✦ ${mGiorno[0].toUpperCase().slice(0, 30)} ✦`;
 
-  let stile: StileId = formato === "VOLANTINO" ? "SPLIT" : "GLASS";
-  if (/aperitiv|dj|party|social|burger|birra|lampo|flash/i.test(low)) stile = "MODERN";
+  let stile: StileId = formato === "VOLANTINO" ? "SPLIT" : "GLASSCARD";
+  if (/saldi|sconto|-\s*\d|black friday|lampo|flash|2x1|3x2/i.test(low)) stile = "SHOCK";
+  else if (/aperitiv|dj|party|social|burger|birra/i.test(low)) stile = "MODERN";
+  else if (/collezion|editoriale|atelier|degustazion|vip/i.test(low)) stile = "MAGAZINE";
+
   let accento: AccentoId =
     settore === "estetica" ? "ROSA" : settore === "tecnico" ? "ZAFFIRO" : settore === "retail" ? "SMERALDO" : "ORO";
   if (/natale|saldi|sconto|black friday|pizza|carne|urgen/i.test(low)) accento = "RUBINO";
@@ -142,6 +172,29 @@ async function aDataUrl(url: string): Promise<string | null> {
   }
 }
 
+async function ridimensionaFotoLocale(file: File): Promise<string | null> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise<void>((res, rej) => {
+      img.onload = () => res();
+      img.onerror = () => rej(new Error("img"));
+      img.src = url;
+    });
+    const maxLato = 1400;
+    const scala = Math.min(1, maxLato / Math.max(img.width, img.height));
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.width * scala));
+    c.height = Math.max(1, Math.round(img.height * scala));
+    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.88);
+  } catch {
+    return null;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export default function StudioGrafico({ settore, presets }: { settore: string; presets: PresetCampagna[] }) {
   const accentoIniziale: AccentoId =
     settore === "estetica" ? "ROSA" : settore === "tecnico" ? "ZAFFIRO" : settore === "retail" ? "SMERALDO" : "ORO";
@@ -151,8 +204,11 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
   const [att, setAtt] = useState<Attivita | null>(null);
   const [logo, setLogo] = useState<string | null>(null);
   const [formato, setFormato] = useState<FormatoId>("POST");
-  const [stile, setStile] = useState<StileId>("GLASS");
+  const [stile, setStile] = useState<StileId>("GLASSCARD");
   const [accento, setAccento] = useState<AccentoId>(accentoIniziale);
+  const [trama, setTrama] = useState<TramaId>("BOKEH");
+  const [livelloAI, setLivelloAI] = useState<LivelloAI>("STANDARD");
+  const [stileFoto, setStileFoto] = useState<StileFotoAI>("EDITORIALE");
 
   const [promptCliente, setPromptCliente] = useState(
     primo ? `${primo.titolo}: ${primo.sottotitolo} (${primo.badge})` : ""
@@ -179,14 +235,15 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
   const [notaRicarica, setNotaRicarica] = useState("");
   const [invioRicarica, setInvioRicarica] = useState(false);
   const [esitoRicarica, setEsitoRicarica] = useState<{ ok: boolean; testo: string } | null>(null);
+
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const fileFotoRef = useRef<HTMLInputElement | null>(null);
   const [anteprimaPng, setAnteprimaPng] = useState<string | null>(null);
   const [isIos, setIsIos] = useState(false);
 
   useEffect(() => {
     const ua = navigator.userAgent || "";
     setIsIos(/iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
-    // Su telefono il pannello di rifinitura parte chiuso: il campo prompt e il pulsante Genera restano subito raggiungibili
     if (window.innerWidth < 1024) setMostraRifinitura(false);
   }, []);
 
@@ -206,7 +263,13 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
       .then((d) => {
         if (d?.ok) {
           setIsAmbienteDemo(Boolean(d.isDemo));
-          if (d.lampi) setLampi(d.lampi);
+          if (d.lampi) {
+            setLampi(d.lampi);
+            // Se ha esaurito i Lampi, seleziona automaticamente Risparmio (0 Lampi) così può comunque lavorare!
+            if (!d.lampi.illimitato && d.lampi.totaleDisponibili <= 0) {
+              setLivelloAI("RISPARMIO");
+            }
+          }
         }
       })
       .catch(() => {});
@@ -241,9 +304,26 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
     if (typeof pr.titolo === "string" && pr.titolo) setTitolo(pr.titolo);
     if (typeof pr.sottotitolo === "string") setSottotitolo(pr.sottotitolo);
     if (typeof pr.badge === "string") setBadge(pr.badge);
-    if (pr.stile && ["GLASS", "MODERN", "SPLIT"].includes(pr.stile)) setStile(pr.stile);
+    if (pr.stile && ["GLASS", "GLASSCARD", "SHOCK", "MAGAZINE", "MODERN", "SPLIT"].includes(pr.stile)) setStile(pr.stile);
     if (pr.accento && ["ORO", "SMERALDO", "RUBINO", "ZAFFIRO", "ROSA"].includes(pr.accento)) setAccento(pr.accento);
     if (typeof pr.didascaliaSocial === "string" && pr.didascaliaSocial) setDidascaliaSocial(pr.didascaliaSocial);
+  }
+
+  async function onCaricaFotoLocale(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setStato({ tipo: "carico", testo: "Caricamento della tua foto nella locandina…" });
+    const dataUrl = await ridimensionaFotoLocale(file);
+    if (!dataUrl) {
+      setStato({ tipo: "err", testo: "Impossibile leggere questa immagine: prova un file JPG o PNG." });
+      return;
+    }
+    setSfondoAI(dataUrl);
+    setStato({ tipo: "ok", testo: "Tua foto inserita nella locandina (0 ⚡ Lampi consumati)!" });
+    if (window.innerWidth < 1024) {
+      setTimeout(() => svgRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
+    }
   }
 
   async function generaDaPrompt(modalita: ModalitaVolantino) {
@@ -254,10 +334,10 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
     }
 
     const msgAttesa =
-      modalita === "COMPLETO"
-        ? "L'AI sta preparando testi, stile e sfondo fotografico su misura… (fino a 30s)"
-        : modalita === "SOLO_TESTI"
-          ? "L'AI sta riscrivendo testi, stile e didascalia…"
+      modalita === "SOLO_TESTI" || (modalita === "COMPLETO" && livelloAI === "RISPARMIO")
+        ? "L'AI sta scrivendo testi, stile e didascalia (0 ⚡ Lampi)…"
+        : modalita === "COMPLETO"
+          ? "L'AI sta preparando testi, stile e foto su misura… (fino a 30s)"
           : "L'AI sta creando una nuova foto di sfondo… (fino a 30s)";
     setStato({ tipo: "carico", testo: msgAttesa });
 
@@ -271,6 +351,8 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
           nomeAttivita: att?.nome || "",
           formato: f.ratio,
           modalita,
+          livello: livelloAI,
+          stileFoto,
         }),
       });
       const d = await r.json();
@@ -280,7 +362,6 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
       if (d?.code === "LAMPI_ESAURITI") setMostraRicarica(true);
 
       if (d?.ok) {
-        // Su telefono porta in vista l'anteprima appena generata
         if (window.innerWidth < 1024) {
           setTimeout(() => svgRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
         }
@@ -296,8 +377,8 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
           setStato({
             tipo: "ok",
             testo:
-              modalita === "SOLO_TESTI"
-                ? "Testi, stile e didascalia aggiornati dall'AI!"
+              modalita === "SOLO_TESTI" || livelloAI === "RISPARMIO"
+                ? "Testi, stile e didascalia aggiornati dall'AI (0 ⚡)!"
                 : `Volantino creato su misura! Lampi Taaaac disponibili: ${d.restanti ?? "?"}`,
           });
         }
@@ -385,8 +466,6 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
   async function scarica() {
     const b = await aPng();
     if (!b) return setStato({ tipo: "err", testo: "Non riesco a preparare l'immagine." });
-    // iPhone/iPad (anche PWA installata): l'attributo download non è supportato.
-    // Prima il foglio di condivisione (Salva immagine / WhatsApp), poi un'anteprima da tenere premuta.
     if (isIos) {
       const file = new File([b], "locandina.png", { type: "image/png" });
       const nav: any = navigator;
@@ -427,7 +506,6 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
   function stampa() {
     const svg = svgString();
     if (!svg) return setStato({ tipo: "err", testo: "Non riesco a preparare la stampa." });
-    // Stampa da un frame nascosto: niente pop-up (bloccati nelle PWA e su telefono)
     const iframe = document.createElement("iframe");
     iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
     document.body.appendChild(iframe);
@@ -454,35 +532,40 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
     }, 300);
   }
 
+  // --- CALCOLI TIPOGRAFICI E GEOMETRICI ---
   const isStory = formato === "STORIA";
   const isVolantino = formato === "VOLANTINO";
   const big = f.w >= 1240 ? 1.15 : 1;
-
   const safeTop = isStory ? 200 : 70;
   const safeBottom = isStory ? 250 : 70;
 
-  const FONT_DISPLAY = "Cinzel, 'Playfair Display', Didot, 'Times New Roman', Georgia, serif";
+  const FONT_DISPLAY = "'Playfair Display', Cinzel, Didot, 'Times New Roman', Georgia, serif";
+  const FONT_IMPACT = "Montserrat, 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif";
   const FONT_SANS = "'Plus Jakarta Sans', Montserrat, 'Segoe UI', system-ui, -apple-system, sans-serif";
 
-  const dimTitolo = (stile === "SPLIT" ? 78 : isStory ? 94 : 84) * big;
-  const dimSotto = (stile === "SPLIT" ? 34 : isStory ? 38 : 34) * big;
+  const dimTitolo = (stile === "SPLIT" || stile === "SHOCK" ? 76 : isStory ? 92 : 82) * big;
+  const dimSotto = (stile === "SPLIT" || stile === "SHOCK" ? 33 : isStory ? 37 : 33) * big;
 
-  const titoloRighe = righe(titolo.toUpperCase(), stile === "SPLIT" || isStory ? 16 : 22, stile === "SPLIT" ? 3 : 4);
-  const sottoRighe = righe(sottotitolo, stile === "SPLIT" || isStory ? 28 : 36, 3);
+  const titoloRighe = righe(
+    titolo.toUpperCase(),
+    stile === "SPLIT" || stile === "SHOCK" || isStory ? 16 : 20,
+    stile === "SPLIT" || stile === "SHOCK" ? 3 : 4
+  );
+  const sottoRighe = righe(sottotitolo, stile === "SPLIT" || stile === "SHOCK" || isStory ? 28 : 35, 3);
   const nomeRiga = righe(att?.nome || "", 26, 2);
   const contatti = [att?.indirizzo, att?.citta, att?.telefono ? `Tel. ${att.telefono}` : ""].filter(Boolean).join(" · ");
 
   const hTitolo = titoloRighe.length * dimTitolo * 1.15;
   const hSotto = sottoRighe.length * dimSotto * 1.35;
-  const logoH = mostraLogo && logo ? (isStory ? 140 : 110) : 0;
+  const logoH = mostraLogo && logo ? (isStory ? 136 : 104) : 0;
   const wBadge = Math.min(680, Math.max(260, 80 + badge.length * 36));
   const darkAlpha = scurezzaSfondo / 100;
 
-  const renderBadge = (cx: number, cy: number, scale = 1) => {
+  const renderBadge = (cx: number, cy: number, scale = 1, rotazione = 0) => {
     if (!badge) return null;
     return (
-      <g transform={`translate(${cx}, ${cy}) scale(${scale})`} filter="url(#glow-shadow)">
-        <rect x={-wBadge / 2 - 4} y={-50} width={wBadge + 8} height={100} rx={50} fill={acc.b} opacity="0.3" />
+      <g transform={`translate(${cx}, ${cy}) rotate(${rotazione}) scale(${scale})`} filter="url(#glow-shadow)">
+        <rect x={-wBadge / 2 - 4} y={-50} width={wBadge + 8} height={100} rx={50} fill={acc.b} opacity="0.35" />
         <rect
           x={-wBadge / 2}
           y={-46}
@@ -492,7 +575,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
           fill="url(#acc-grad)"
           stroke="#ffffff"
           strokeWidth="2.5"
-          strokeOpacity="0.6"
+          strokeOpacity="0.65"
         />
         <path
           d={`M ${-wBadge / 2 + 25} -44 Q 0 -36 ${wBadge / 2 - 25} -44`}
@@ -517,9 +600,57 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
     );
   };
 
+  // Livelli di tramatura vettoriale elegante (usati soprattutto a 0 Lampi o su sfondi tinta unita)
+  const renderTramaSfondo = () => {
+    if (trama === "LISCIO") return null;
+    if (trama === "BOKEH") {
+      return (
+        <g opacity="0.55">
+          <circle cx={f.w * 0.18} cy={f.h * 0.22} r={f.w * 0.28} fill="url(#bokeh-glow)" />
+          <circle cx={f.w * 0.85} cy={f.h * 0.35} r={f.w * 0.22} fill="url(#bokeh-glow)" />
+          <circle cx={f.w * 0.72} cy={f.h * 0.78} r={f.w * 0.32} fill="url(#bokeh-glow)" />
+          <circle cx={f.w * 0.14} cy={f.h * 0.65} r={90} fill={acc.a} opacity="0.08" />
+          <circle cx={f.w * 0.9} cy={f.h * 0.15} r={60} fill="#ffffff" opacity="0.06" />
+        </g>
+      );
+    }
+    if (trama === "RAGGI") {
+      return (
+        <g opacity="0.24">
+          <polygon points={`${f.w * 0.5},-60 ${f.w * 0.15},${f.h} ${f.w * 0.45},${f.h}`} fill={acc.a} opacity="0.35" />
+          <polygon points={`${f.w * 0.5},-60 ${f.w * 0.6},${f.h} ${f.w * 0.92},${f.h}`} fill="#ffffff" opacity="0.22" />
+          <polygon points={`${f.w * 0.5},-60 ${f.w * 0.48},${f.h} ${f.w * 0.58},${f.h}`} fill={acc.a} opacity="0.2" />
+        </g>
+      );
+    }
+    if (trama === "ONDE") {
+      return (
+        <g fill="none" stroke={acc.a} strokeOpacity="0.18">
+          <path d={`M -100 ${f.h * 0.25} Q ${f.w * 0.4} ${f.h * 0.08} ${f.w + 100} ${f.h * 0.32}`} strokeWidth="2.5" />
+          <path d={`M -100 ${f.h * 0.31} Q ${f.w * 0.42} ${f.h * 0.14} ${f.w + 100} ${f.h * 0.38}`} strokeWidth="1.5" />
+          <path d={`M -100 ${f.h * 0.72} Q ${f.w * 0.55} ${f.h * 0.9} ${f.w + 100} ${f.h * 0.66}`} strokeWidth="3" />
+          <path d={`M -100 ${f.h * 0.78} Q ${f.w * 0.55} ${f.h * 0.96} ${f.w + 100} ${f.h * 0.72}`} strokeWidth="1.5" />
+        </g>
+      );
+    }
+    if (trama === "GRIGLIA") {
+      return (
+        <rect width={f.w} height={f.h} fill="url(#grid-pattern)" opacity="0.22" />
+      );
+    }
+    return null;
+  };
+
+  const costoBadgePulsante =
+    livelloAI === "RISPARMIO" ? "0 ⚡" : livelloAI === "PRO" ? "2 ⚡" : "1 ⚡";
+  const lampiInsufficienti =
+    !isAmbienteDemo &&
+    livelloAI !== "RISPARMIO" &&
+    Boolean(lampi && !lampi.illimitato && lampi.totaleDisponibili < (livelloAI === "PRO" ? 2 : 1));
+
   return (
     <div className="space-y-5 mkt-mobile-inputs">
-      <div className="grid lg:grid-cols-[1fr_410px] gap-6 items-start">
+      <div className="grid lg:grid-cols-[1fr_420px] gap-6 items-start">
         {/* COLONNA SINISTRA: ANTEPRIMA GRAFICA (su telefono sta sotto il pannello comandi) */}
         <div className="space-y-3 order-2 lg:order-1 min-w-0">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white text-slate-900 p-2.5 rounded-2xl border border-slate-200">
@@ -590,9 +721,19 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                     <stop offset="100%" stopColor={colB} />
                   </linearGradient>
 
+                  <radialGradient id="bokeh-glow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stopColor={acc.a} stopOpacity="0.45" />
+                    <stop offset="60%" stopColor={acc.b} stopOpacity="0.14" />
+                    <stop offset="100%" stopColor={acc.b} stopOpacity="0" />
+                  </radialGradient>
+
+                  <pattern id="grid-pattern" width="56" height="56" patternUnits="userSpaceOnUse">
+                    <path d="M 56 0 L 0 0 0 56" fill="none" stroke="#ffffff" strokeWidth="1" strokeOpacity="0.28" />
+                  </pattern>
+
                   <linearGradient id="vignette-cinema" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#000000" stopOpacity={darkAlpha + 0.25} />
-                    <stop offset="25%" stopColor="#000000" stopOpacity={darkAlpha * 0.4} />
+                    <stop offset="28%" stopColor="#000000" stopOpacity={darkAlpha * 0.4} />
                     <stop offset="65%" stopColor="#000000" stopOpacity={darkAlpha * 0.6} />
                     <stop offset="100%" stopColor="#000000" stopOpacity={Math.min(0.95, darkAlpha + 0.45)} />
                   </linearGradient>
@@ -609,83 +750,42 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                   <clipPath id="split-top-clip">
                     <rect x="0" y="0" width={f.w} height={f.h * 0.54} />
                   </clipPath>
+
+                  <clipPath id="shock-top-clip">
+                    <polygon points={`0,0 ${f.w},0 ${f.w},${f.h * 0.44} 0,${f.h * 0.55}`} />
+                  </clipPath>
                 </defs>
 
                 <rect width={f.w} height={f.h} fill="url(#bg-grad)" />
+                {!sfondoAI && renderTramaSfondo()}
 
-                {sfondoAI && stile !== "SPLIT" && (
+                {sfondoAI && stile !== "SPLIT" && stile !== "SHOCK" && (
                   <>
                     <image href={sfondoAI} x="0" y="0" width={f.w} height={f.h} preserveAspectRatio="xMidYMid slice" />
                     <rect width={f.w} height={f.h} fill="url(#vignette-cinema)" />
                   </>
                 )}
 
-                {/* STILE 1: LUXURY */}
+                {/* STILE 1: LUXURY / GOURMET */}
                 {stile === "GLASS" && (
                   <g>
-                    <rect
-                      x="40"
-                      y="40"
-                      width={f.w - 80}
-                      height={f.h - 80}
-                      rx="24"
-                      fill="none"
-                      stroke="url(#acc-grad)"
-                      strokeWidth="2.5"
-                      strokeOpacity="0.85"
-                    />
-                    <rect
-                      x="52"
-                      y="52"
-                      width={f.w - 104}
-                      height={f.h - 104}
-                      rx="18"
-                      fill="none"
-                      stroke="#ffffff"
-                      strokeWidth="1"
-                      strokeOpacity="0.3"
-                    />
+                    <rect x="40" y="40" width={f.w - 80} height={f.h - 80} rx="24" fill="none" stroke="url(#acc-grad)" strokeWidth="2.5" strokeOpacity="0.85" />
+                    <rect x="52" y="52" width={f.w - 104} height={f.h - 104} rx="18" fill="none" stroke="#ffffff" strokeWidth="1" strokeOpacity="0.3" />
 
                     {mostraLogo && logo && (
-                      <image
-                        href={logo}
-                        x={f.w / 2 - logoH / 2}
-                        y={safeTop + 10}
-                        width={logoH}
-                        height={logoH}
-                        preserveAspectRatio="xMidYMid meet"
-                      />
+                      <image href={logo} x={f.w / 2 - logoH / 2} y={safeTop + 10} width={logoH} height={logoH} preserveAspectRatio="xMidYMid meet" />
                     )}
 
                     {kicker && (
                       <g transform={`translate(${f.w / 2}, ${safeTop + logoH + (logoH ? 40 : 20)})`}>
-                        <text
-                          textAnchor="middle"
-                          fontSize={26 * big}
-                          fontWeight="700"
-                          fill={acc.a}
-                          fontFamily={FONT_SANS}
-                          letterSpacing="4"
-                          filter="url(#txt-shadow-pro)"
-                        >
+                        <text textAnchor="middle" fontSize={26 * big} fontWeight="700" fill={acc.a} fontFamily={FONT_SANS} letterSpacing="4" filter="url(#txt-shadow-pro)">
                           {kicker}
                         </text>
                       </g>
                     )}
 
                     {titoloRighe.map((r, i) => (
-                      <text
-                        key={i}
-                        x={f.w / 2}
-                        y={safeTop + logoH + (logoH ? 90 : 70) + dimTitolo + i * dimTitolo * 1.15}
-                        textAnchor="middle"
-                        fontSize={dimTitolo}
-                        fontWeight="900"
-                        fill="#ffffff"
-                        fontFamily={FONT_DISPLAY}
-                        letterSpacing="3"
-                        filter="url(#txt-shadow-pro)"
-                      >
+                      <text key={i} x={f.w / 2} y={safeTop + logoH + (logoH ? 90 : 70) + dimTitolo + i * dimTitolo * 1.15} textAnchor="middle" fontSize={dimTitolo} fontWeight="900" fill="#ffffff" fontFamily={FONT_DISPLAY} letterSpacing="3" filter="url(#txt-shadow-pro)">
                         {r}
                       </text>
                     ))}
@@ -696,17 +796,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                     </g>
 
                     {sottoRighe.map((r, i) => (
-                      <text
-                        key={i}
-                        x={f.w / 2}
-                        y={safeTop + logoH + (logoH ? 90 : 70) + hTitolo + 80 + i * dimSotto * 1.3}
-                        textAnchor="middle"
-                        fontSize={dimSotto}
-                        fill="#f8fafc"
-                        fontFamily={FONT_SANS}
-                        letterSpacing="1"
-                        filter="url(#txt-shadow-pro)"
-                      >
+                      <text key={i} x={f.w / 2} y={safeTop + logoH + (logoH ? 90 : 70) + hTitolo + 80 + i * dimSotto * 1.3} textAnchor="middle" fontSize={dimSotto} fill="#f8fafc" fontFamily={FONT_SANS} letterSpacing="1" filter="url(#txt-shadow-pro)">
                         {r}
                       </text>
                     ))}
@@ -715,18 +805,176 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                   </g>
                 )}
 
-                {/* STILE 2: SOCIAL IMPACT */}
+                {/* STILE 2: GLASS CARD (Vetro Satinato) */}
+                {stile === "GLASSCARD" && (() => {
+                  const cardX = 72;
+                  const cardW = f.w - 144;
+                  const cardY = safeTop + (isStory ? 90 : 28);
+                  const cardH = Math.min(f.h - cardY - safeBottom - 230, logoH + hTitolo + hSotto + 310);
+                  return (
+                    <g>
+                      <rect
+                        x={cardX}
+                        y={cardY}
+                        width={cardW}
+                        height={Math.max(480, cardH)}
+                        rx="36"
+                        fill="#090d16"
+                        fillOpacity="0.74"
+                        stroke="url(#acc-grad)"
+                        strokeWidth="2.5"
+                        filter="url(#glow-shadow)"
+                      />
+                      <rect
+                        x={cardX + 12}
+                        y={cardY + 12}
+                        width={cardW - 24}
+                        height={Math.max(456, cardH - 24)}
+                        rx="26"
+                        fill="none"
+                        stroke="#ffffff"
+                        strokeOpacity="0.16"
+                        strokeWidth="1"
+                      />
+
+                      {mostraLogo && logo && (
+                        <image href={logo} x={f.w / 2 - logoH / 2} y={cardY + 34} width={logoH} height={logoH} preserveAspectRatio="xMidYMid meet" />
+                      )}
+
+                      {kicker && (
+                        <text
+                          x={f.w / 2}
+                          y={cardY + logoH + (logoH ? 74 : 62)}
+                          textAnchor="middle"
+                          fontSize={24 * big}
+                          fontWeight="800"
+                          fill={acc.a}
+                          fontFamily={FONT_SANS}
+                          letterSpacing="4"
+                        >
+                          {kicker}
+                        </text>
+                      )}
+
+                      {titoloRighe.map((r, i) => (
+                        <text
+                          key={i}
+                          x={f.w / 2}
+                          y={cardY + logoH + (logoH ? 115 : 100) + dimTitolo * 0.92 + i * dimTitolo * 1.12}
+                          textAnchor="middle"
+                          fontSize={dimTitolo * 0.95}
+                          fontWeight="900"
+                          fill="#ffffff"
+                          fontFamily={FONT_DISPLAY}
+                          letterSpacing="2"
+                        >
+                          {r}
+                        </text>
+                      ))}
+
+                      {sottoRighe.map((r, i) => (
+                        <text
+                          key={i}
+                          x={f.w / 2}
+                          y={cardY + logoH + (logoH ? 135 : 120) + hTitolo + 24 + i * dimSotto * 1.3}
+                          textAnchor="middle"
+                          fontSize={dimSotto}
+                          fill="#e2e8f0"
+                          fontFamily={FONT_SANS}
+                        >
+                          {r}
+                        </text>
+                      ))}
+
+                      {renderBadge(f.w / 2, cardY + Math.max(480, cardH) - 6)}
+                    </g>
+                  );
+                })()}
+
+                {/* STILE 3: PROMO SHOCK (Taglio Diagonale + Timbro Prezzo Inclinato) */}
+                {stile === "SHOCK" && (
+                  <g>
+                    {sfondoAI ? (
+                      <g clipPath="url(#shock-top-clip)">
+                        <image href={sfondoAI} x="0" y="0" width={f.w} height={f.h * 0.56} preserveAspectRatio="xMidYMid slice" />
+                        <rect x="0" y="0" width={f.w} height={f.h * 0.56} fill="#000" opacity={darkAlpha * 0.35} />
+                      </g>
+                    ) : (
+                      <g clipPath="url(#shock-top-clip)">
+                        <rect x="0" y="0" width={f.w} height={f.h * 0.56} fill={colB} />
+                        {renderTramaSfondo()}
+                      </g>
+                    )}
+
+                    <polygon points={`0,${f.h * 0.53} ${f.w},${f.h * 0.42} ${f.w},${f.h} 0,${f.h}`} fill={colA} />
+                    <line x1="0" y1={f.h * 0.53} x2={f.w} y2={f.h * 0.42} stroke="url(#acc-grad)" strokeWidth="14" />
+
+                    {mostraLogo && logo && (
+                      <g>
+                        <circle cx="115" cy={safeTop + 55} r="62" fill="#090d16" fillOpacity="0.65" stroke={acc.a} strokeWidth="2" />
+                        <image href={logo} x="70" y={safeTop + 10} width="90" height="90" preserveAspectRatio="xMidYMid meet" />
+                      </g>
+                    )}
+
+                    {renderBadge(f.w * 0.66, f.h * 0.465, 1.08, -5)}
+
+                    {kicker && (
+                      <text x="64" y={f.h * 0.58} fontSize="24" fontWeight="900" fill={acc.a} fontFamily={FONT_IMPACT} letterSpacing="3">
+                        {kicker}
+                      </text>
+                    )}
+
+                    {titoloRighe.map((r, i) => (
+                      <text key={i} x="64" y={f.h * 0.58 + 38 + dimTitolo * 0.85 + i * dimTitolo * 1.06} fontSize={dimTitolo * 0.96} fontWeight="900" fill="#ffffff" fontFamily={FONT_IMPACT} letterSpacing="1">
+                        {r}
+                      </text>
+                    ))}
+
+                    {sottoRighe.map((r, i) => (
+                      <text key={i} x="64" y={f.h * 0.58 + 50 + hTitolo + i * dimSotto * 1.3} fontSize={dimSotto} fontWeight="500" fill="#e2e8f0" fontFamily={FONT_SANS}>
+                        {r}
+                      </text>
+                    ))}
+                  </g>
+                )}
+
+                {/* STILE 4: MAGAZINE (Copertina Rivista) */}
+                {stile === "MAGAZINE" && (
+                  <g>
+                    <rect x="44" y={safeTop} width="8" height={f.h - safeTop - safeBottom - 230} rx="4" fill="url(#acc-grad)" />
+                    <line x1="78" y1={safeTop + 4} x2={f.w - 60} y2={safeTop + 4} stroke="#ffffff" strokeOpacity="0.35" strokeWidth="1.5" />
+
+                    <text x="80" y={safeTop + 42} fontSize="22" fontWeight="800" fill={acc.a} fontFamily={FONT_SANS} letterSpacing="6" filter="url(#txt-shadow-pro)">
+                      {(kicker || "✦ EDIZIONE SPECIALE ✦").replaceAll("✦", "").trim()}
+                    </text>
+
+                    {mostraLogo && logo && (
+                      <image href={logo} x={f.w - 60 - logoH} y={safeTop + 18} width={logoH} height={logoH} preserveAspectRatio="xMidYMid meet" />
+                    )}
+
+                    {titoloRighe.map((r, i) => (
+                      <text key={i} x="80" y={safeTop + 105 + dimTitolo * 1.05 + i * dimTitolo * 1.08} fontSize={dimTitolo * 1.08} fontWeight="900" fill="#ffffff" fontFamily={FONT_DISPLAY} letterSpacing="2" filter="url(#txt-shadow-pro)">
+                        {r}
+                      </text>
+                    ))}
+
+                    <line x1="80" y1={safeTop + 135 + hTitolo} x2={f.w - 60} y2={safeTop + 135 + hTitolo} stroke="url(#acc-grad)" strokeWidth="2.5" />
+
+                    {sottoRighe.map((r, i) => (
+                      <text key={i} x="80" y={safeTop + 185 + hTitolo + i * dimSotto * 1.32} fontSize={dimSotto} fill="#f8fafc" fontFamily={FONT_SANS} filter="url(#txt-shadow-pro)">
+                        {r}
+                      </text>
+                    ))}
+
+                    {renderBadge(80 + wBadge / 2, safeTop + 235 + hTitolo + hSotto)}
+                  </g>
+                )}
+
+                {/* STILE 5: SOCIAL IMPACT */}
                 {stile === "MODERN" && (
                   <g>
                     {mostraLogo && logo && (
-                      <image
-                        href={logo}
-                        x="70"
-                        y={safeTop}
-                        width={logoH}
-                        height={logoH}
-                        preserveAspectRatio="xMidYMid meet"
-                      />
+                      <image href={logo} x="70" y={safeTop} width={logoH} height={logoH} preserveAspectRatio="xMidYMid meet" />
                     )}
 
                     {kicker && (
@@ -739,32 +987,13 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                     )}
 
                     {titoloRighe.map((r, i) => (
-                      <text
-                        key={i}
-                        x="70"
-                        y={safeTop + logoH + (logoH ? 90 : 60) + (kicker ? 30 : 0) + dimTitolo + i * dimTitolo * 1.1}
-                        fontSize={dimTitolo * 1.05}
-                        fontWeight="900"
-                        fill="#ffffff"
-                        fontFamily={FONT_SANS}
-                        letterSpacing="1"
-                        filter="url(#txt-shadow-pro)"
-                      >
+                      <text key={i} x="70" y={safeTop + logoH + (logoH ? 90 : 60) + (kicker ? 30 : 0) + dimTitolo + i * dimTitolo * 1.1} fontSize={dimTitolo * 1.05} fontWeight="900" fill="#ffffff" fontFamily={FONT_IMPACT} letterSpacing="1" filter="url(#txt-shadow-pro)">
                         {r}
                       </text>
                     ))}
 
                     {sottoRighe.map((r, i) => (
-                      <text
-                        key={i}
-                        x="70"
-                        y={safeTop + logoH + (logoH ? 90 : 60) + (kicker ? 30 : 0) + hTitolo + 40 + i * dimSotto * 1.3}
-                        fontSize={dimSotto}
-                        fontWeight="600"
-                        fill="#f1f5f9"
-                        fontFamily={FONT_SANS}
-                        filter="url(#txt-shadow-pro)"
-                      >
+                      <text key={i} x="70" y={safeTop + logoH + (logoH ? 90 : 60) + (kicker ? 30 : 0) + hTitolo + 40 + i * dimSotto * 1.3} fontSize={dimSotto} fontWeight="600" fill="#f1f5f9" fontFamily={FONT_SANS} filter="url(#txt-shadow-pro)">
                         {r}
                       </text>
                     ))}
@@ -773,7 +1002,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                   </g>
                 )}
 
-                {/* STILE 3: POSTER & VOLANTINO */}
+                {/* STILE 6: POSTER & VOLANTINO */}
                 {stile === "SPLIT" && (
                   <g>
                     {sfondoAI && (
@@ -789,54 +1018,23 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                     {renderBadge(f.w / 2, f.h * 0.52, 1.05)}
 
                     {mostraLogo && logo && (
-                      <image
-                        href={logo}
-                        x="60"
-                        y={f.h * 0.52 + 40}
-                        width="90"
-                        height="90"
-                        preserveAspectRatio="xMidYMid meet"
-                      />
+                      <image href={logo} x="60" y={f.h * 0.52 + 40} width="90" height="90" preserveAspectRatio="xMidYMid meet" />
                     )}
 
                     {kicker && (
-                      <text
-                        x="60"
-                        y={f.h * 0.52 + 155}
-                        fontSize="22"
-                        fontWeight="800"
-                        fill={acc.a}
-                        fontFamily={FONT_SANS}
-                        letterSpacing="3"
-                      >
+                      <text x="60" y={f.h * 0.52 + 155} fontSize="22" fontWeight="800" fill={acc.a} fontFamily={FONT_SANS} letterSpacing="3">
                         {kicker}
                       </text>
                     )}
 
                     {titoloRighe.map((r, i) => (
-                      <text
-                        key={i}
-                        x="60"
-                        y={f.h * 0.52 + 195 + dimTitolo * 0.85 + i * dimTitolo * 1.1}
-                        fontSize={dimTitolo * 0.95}
-                        fontWeight="900"
-                        fill="#ffffff"
-                        fontFamily={FONT_DISPLAY}
-                        letterSpacing="2"
-                      >
+                      <text key={i} x="60" y={f.h * 0.52 + 195 + dimTitolo * 0.85 + i * dimTitolo * 1.1} fontSize={dimTitolo * 0.95} fontWeight="900" fill="#ffffff" fontFamily={FONT_DISPLAY} letterSpacing="2">
                         {r}
                       </text>
                     ))}
 
                     {sottoRighe.map((r, i) => (
-                      <text
-                        key={i}
-                        x="60"
-                        y={f.h * 0.52 + 205 + hTitolo + i * dimSotto * 1.3}
-                        fontSize={dimSotto}
-                        fill="#e2e8f0"
-                        fontFamily={FONT_SANS}
-                      >
+                      <text key={i} x="60" y={f.h * 0.52 + 205 + hTitolo + i * dimSotto * 1.3} fontSize={dimSotto} fill="#e2e8f0" fontFamily={FONT_SANS}>
                         {r}
                       </text>
                     ))}
@@ -855,30 +1053,13 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                 )}
 
                 {nomeRiga.map((r, i) => (
-                  <text
-                    key={i}
-                    x="60"
-                    y={f.h - safeBottom - 90 + i * 50}
-                    fontSize={44 * big}
-                    fontWeight="900"
-                    fill="#ffffff"
-                    fontFamily={FONT_DISPLAY}
-                    letterSpacing="1.5"
-                    filter="url(#txt-shadow-pro)"
-                  >
+                  <text key={i} x="60" y={f.h - safeBottom - 90 + i * 50} fontSize={44 * big} fontWeight="900" fill="#ffffff" fontFamily={FONT_DISPLAY} letterSpacing="1.5" filter="url(#txt-shadow-pro)">
                     {r}
                   </text>
                 ))}
 
                 {contatti && (
-                  <text
-                    x="60"
-                    y={f.h - safeBottom + (nomeRiga.length > 1 ? 0 : -20)}
-                    fontSize={26 * big}
-                    fill="#e2e8f0"
-                    fontFamily={FONT_SANS}
-                    filter="url(#txt-shadow-pro)"
-                  >
+                  <text x="60" y={f.h - safeBottom + (nomeRiga.length > 1 ? 0 : -20)} fontSize={26 * big} fill="#e2e8f0" fontFamily={FONT_SANS} filter="url(#txt-shadow-pro)">
                     {contatti.slice(0, mostraQr ? 44 : 70)}
                   </text>
                 )}
@@ -886,7 +1067,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
             </div>
           </div>
 
-          {/* Azioni rapide sotto l'anteprima: solo su telefono, così non serve risalire al pannello */}
+          {/* Azioni rapide sotto l'anteprima: solo su telefono */}
           <div className="grid grid-cols-2 gap-2 lg:hidden">
             <button
               type="button"
@@ -907,7 +1088,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
           </div>
         </div>
 
-        {/* COLONNA DESTRA: PROMPT AI + RIFINITURA + EXPORT (su telefono viene per prima) */}
+        {/* COLONNA DESTRA: PROMPT AI + LIVELLI + RIFINITURA + EXPORT */}
         <div className="space-y-4 bg-white text-slate-900 border border-slate-200/90 rounded-3xl p-5 shadow-xs order-1 lg:order-2 min-w-0">
           {/* BARRA CREDITO: ⚡ LAMPI TAAAAC */}
           {isAmbienteDemo ? (
@@ -930,9 +1111,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                   <span className="text-base">⚡</span>
                   <div>
                     <p className="text-xs font-black text-slate-900">
-                      {lampi.illimitato
-                        ? "Lampi Taaaac Illimitati"
-                        : `${lampi.totaleDisponibili} Lampi Taaaac disponibili`}
+                      {lampi.illimitato ? "Lampi Taaaac Illimitati" : `${lampi.totaleDisponibili} Lampi Taaaac disponibili`}
                     </p>
                     {!lampi.illimitato && (
                       <p className="text-[11px] text-slate-500">
@@ -964,7 +1143,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                 <div className="pt-2 border-t border-slate-200/80 space-y-2.5">
                   <p className="text-[11px] text-slate-600 leading-relaxed">
                     {lampi.totaleDisponibili <= 0
-                      ? "Hai utilizzato tutti i Lampi AI del mese (i ritocchi manuali a testi e colori restano sempre gratuiti!). Chiedi una ricarica a Taaaac:"
+                      ? "Hai finito i Lampi fotografici del mese: puoi usare la modalità ⚡ Risparmio (0 Lampi), caricare una tua foto o chiedere una ricarica:"
                       : "Ti servono più locandine fotografiche questo mese? Richiedi un pacchetto extra di Lampi Taaaac (non scadono a fine mese):"}
                   </p>
                   <div className="grid grid-cols-3 gap-1.5">
@@ -1013,7 +1192,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
             </div>
           ) : null}
 
-          {/* 1. BOX PRINCIPALE: DESCRIVI LE ESIGENZE -> VOLANTINO COMPLETO */}
+          {/* 1. BOX PRINCIPALE: DESCRIVI + LIVELLO AI + STILE FOTO */}
           <div className="bg-gradient-to-br from-indigo-50/90 via-white to-amber-50/50 border border-indigo-200/80 rounded-2xl p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <label className="text-xs font-black uppercase tracking-wider text-indigo-950 flex items-center gap-1.5">
@@ -1035,6 +1214,64 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
               className="w-full border border-indigo-200/90 bg-white rounded-xl px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-h-[96px]"
             />
 
+            {/* Selettore Livello Grafica / Consumo Lampi */}
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-bold text-slate-600">Livello di creazione AI:</p>
+              <div className="grid grid-cols-3 gap-1.5">
+                {LIVELLI_AI.map((lv) => {
+                  const attivo = livelloAI === lv.id;
+                  return (
+                    <button
+                      key={lv.id}
+                      type="button"
+                      onClick={() => setLivelloAI(lv.id)}
+                      title={lv.desc}
+                      className={`p-2 rounded-xl border text-center transition cursor-pointer flex flex-col items-center gap-0.5 ${
+                        attivo
+                          ? lv.id === "RISPARMIO"
+                            ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                            : lv.id === "PRO"
+                              ? "bg-amber-500 text-slate-950 border-amber-500 shadow-xs"
+                              : "bg-indigo-600 text-white border-indigo-600 shadow-xs"
+                          : "bg-white hover:bg-slate-50 text-slate-700 border-slate-200"
+                      }`}
+                    >
+                      <span className="text-[11px] font-black leading-tight">{lv.nome}</span>
+                      <span className={`text-[10px] font-bold ${attivo ? "opacity-90" : "text-slate-500"}`}>{lv.badge}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="text-[11px] text-slate-500 leading-snug">
+                {LIVELLI_AI.find((x) => x.id === livelloAI)?.desc}
+              </p>
+            </div>
+
+            {/* Stile Fotografico AI (quando si usa foto AI) */}
+            {livelloAI !== "RISPARMIO" && (
+              <div className="space-y-1">
+                <p className="text-[11px] font-bold text-slate-600">Atmosfera foto AI:</p>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {STILI_FOTO.map((sf) => (
+                    <button
+                      key={sf.id}
+                      type="button"
+                      onClick={() => setStileFoto(sf.id)}
+                      className={`py-1.5 px-1 rounded-xl border text-[11px] font-bold transition cursor-pointer flex flex-col items-center gap-0.5 ${
+                        stileFoto === sf.id
+                          ? "bg-slate-900 text-white border-slate-900"
+                          : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                      }`}
+                    >
+                      <span>{sf.icona}</span>
+                      <span className="text-[10px] leading-tight">{sf.nome}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Spunti rapidi dal settore */}
             <div className="space-y-1">
               <p className="text-[11px] font-semibold text-slate-500">Oppure parti da un&apos;idea pronta:</p>
               <div className="flex flex-wrap gap-1.5">
@@ -1054,35 +1291,46 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
             <button
               type="button"
               onClick={() => generaDaPrompt("COMPLETO")}
-              disabled={stato?.tipo === "carico" || Boolean(!isAmbienteDemo && lampi && !lampi.illimitato && lampi.totaleDisponibili <= 0)}
-              className="w-full px-4 py-3 rounded-xl text-xs font-black uppercase tracking-wide bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-200 transition disabled:opacity-50 flex items-center justify-center gap-2"
+              disabled={stato?.tipo === "carico" || lampiInsufficienti}
+              className="w-full px-4 py-3 rounded-xl text-xs font-black uppercase tracking-wide bg-indigo-600 hover:bg-indigo-700 text-white shadow-md shadow-indigo-200 transition disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>{stato?.tipo === "carico" ? "⏳" : "✨"}</span>
               {stato?.tipo === "carico"
                 ? "Creazione in corso…"
-                : !isAmbienteDemo && lampi && !lampi.illimitato && lampi.totaleDisponibili <= 0
-                  ? "Lampi esauriti — Richiedi ricarica sopra"
+                : lampiInsufficienti
+                  ? "Lampi insufficienti — Passa a Risparmio (0 ⚡)"
                   : isAmbienteDemo
                     ? "Prova Anteprima Testi (Demo)"
-                    : "Genera Volantino Completo (1 ⚡ Lampo)"}
+                    : livelloAI === "RISPARMIO"
+                      ? "Genera Grafica & Testi AI (0 ⚡)"
+                      : `Genera Volantino Completo (${costoBadgePulsante})`}
             </button>
 
-            <div className="grid grid-cols-2 gap-2">
+            <input ref={fileFotoRef} type="file" accept="image/*" onChange={onCaricaFotoLocale} className="hidden" />
+            <div className="grid grid-cols-3 gap-1.5">
               <button
                 type="button"
                 onClick={() => generaDaPrompt("SOLO_TESTI")}
-                disabled={stato?.tipo === "carico" || Boolean(!isAmbienteDemo && lampi && !lampi.illimitato && lampi.totaleDisponibili <= 0)}
-                className="px-2.5 py-2 rounded-xl text-[11px] font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition disabled:opacity-50"
+                disabled={stato?.tipo === "carico"}
+                className="px-2 py-2 rounded-xl text-[11px] font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition disabled:opacity-50 cursor-pointer"
               >
-                ✍️ Rigenera solo testi
+                ✍️ Solo testi
               </button>
               <button
                 type="button"
                 onClick={() => generaDaPrompt("SOLO_SFONDO")}
-                disabled={stato?.tipo === "carico" || isAmbienteDemo || Boolean(lampi && !lampi.illimitato && lampi.totaleDisponibili <= 0)}
-                className="px-2.5 py-2 rounded-xl text-[11px] font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition disabled:opacity-50"
+                disabled={stato?.tipo === "carico" || isAmbienteDemo || livelloAI === "RISPARMIO" || lampiInsufficienti}
+                className="px-2 py-2 rounded-xl text-[11px] font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition disabled:opacity-50 cursor-pointer"
               >
-                🖼️ Cambia foto (1 ⚡)
+                🖼️ Foto ({livelloAI === "PRO" ? "2⚡" : "1⚡"})
+              </button>
+              <button
+                type="button"
+                onClick={() => fileFotoRef.current?.click()}
+                disabled={stato?.tipo === "carico"}
+                className="px-2 py-2 rounded-xl text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition disabled:opacity-50 cursor-pointer"
+              >
+                📷 Tua foto (0⚡)
               </button>
             </div>
           </div>
@@ -1132,28 +1380,30 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
               onClick={() => setMostraRifinitura(!mostraRifinitura)}
               className="w-full flex items-center justify-between text-xs font-black uppercase tracking-wider text-slate-600 py-1"
             >
-              <span>🎨 Personalizza testi, stile e colori</span>
+              <span>🎨 Personalizza testi, layout e colori</span>
               <span>{mostraRifinitura ? "▾" : "▸"}</span>
             </button>
 
             {mostraRifinitura && (
               <div className="space-y-4 mt-3">
                 <div>
-                  <label className="text-[11px] font-bold text-slate-500">Stile Visivo</label>
+                  <label className="text-[11px] font-bold text-slate-500">Layout Grafico (6 stili pro)</label>
                   <div className="grid grid-cols-3 gap-2 mt-1.5">
                     {STILI.map((s) => (
                       <button
                         key={s.id}
                         type="button"
                         onClick={() => setStile(s.id)}
-                        className={`p-2 rounded-2xl border text-center transition flex flex-col items-center justify-center gap-0.5 ${
+                        className={`p-2 rounded-2xl border text-center transition flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
                           stile === s.id
                             ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
                             : "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
                         }`}
                       >
                         <span className="text-sm">{s.icona}</span>
-                        <span className="text-[10px] font-black leading-tight">{settore === "ristorazione" && s.id === "GLASS" ? "Gourmet & Luxury" : s.nome}</span>
+                        <span className="text-[10px] font-black leading-tight">
+                          {settore === "ristorazione" && s.id === "GLASS" ? "Gourmet" : s.nome}
+                        </span>
                       </button>
                     ))}
                   </div>
@@ -1168,9 +1418,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                         type="button"
                         onClick={() => setAccento(k)}
                         className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border ${
-                          accento === k
-                            ? "ring-2 ring-slate-900 border-transparent shadow-xs"
-                            : "border-slate-200 hover:bg-slate-50"
+                          accento === k ? "ring-2 ring-slate-900 border-transparent shadow-xs" : "border-slate-200 hover:bg-slate-50"
                         }`}
                         style={{
                           backgroundColor: accento === k ? ACCENTI[k].a : "#ffffff",
@@ -1184,23 +1432,45 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                   </div>
                 </div>
 
-                {(!sfondoAI || stile === "SPLIT") && (
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-500">Tinta di fondo</label>
-                    <div className="flex flex-wrap gap-1.5 mt-1.5">
-                      {SFUMATURE_BASE.map((s) => (
-                        <button
-                          key={s.id}
-                          type="button"
-                          onClick={() => setSfum(s.id)}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
-                            sfum === s.id ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-200"
-                          }`}
-                        >
-                          {s.nome}
-                        </button>
-                      ))}
+                {(!sfondoAI || stile === "SPLIT" || stile === "SHOCK") && (
+                  <div className="space-y-3">
+                    <div>
+                      <label className="text-[11px] font-bold text-slate-500">Tinta di fondo</label>
+                      <div className="flex flex-wrap gap-1.5 mt-1.5">
+                        {SFUMATURE_BASE.map((s) => (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => setSfum(s.id)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                              sfum === s.id ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-200"
+                            }`}
+                          >
+                            {s.nome}
+                          </button>
+                        ))}
+                      </div>
                     </div>
+
+                    {!sfondoAI && (
+                      <div>
+                        <label className="text-[11px] font-bold text-slate-500">Effetto & Trama (0 ⚡)</label>
+                        <div className="flex flex-wrap gap-1.5 mt-1.5">
+                          {TRAME.map((tr) => (
+                            <button
+                              key={tr.id}
+                              type="button"
+                              onClick={() => setTrama(tr.id)}
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
+                                trama === tr.id ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700 border-slate-200"
+                              }`}
+                            >
+                              {tr.nome}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -1287,19 +1557,19 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
             )}
           </div>
 
-          {/* 3. AZIONI DI ESPORTAZIONE */}
+          {/* 3. AZIONI DI ESPORTAZIONE (Desktop) */}
           <div className="hidden lg:grid grid-cols-1 gap-2 pt-3 border-t border-slate-100">
             <button
               type="button"
               onClick={scarica}
-              className="w-full px-4 py-3 rounded-2xl text-sm font-black bg-slate-900 hover:bg-black text-white shadow-md transition flex items-center justify-center gap-2"
+              className="w-full px-4 py-3 rounded-2xl text-sm font-black bg-slate-900 hover:bg-black text-white shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>📥</span> Scarica Immagine HD (PNG)
             </button>
             <button
               type="button"
               onClick={condividi}
-              className="w-full px-4 py-3 rounded-2xl text-sm font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-100 transition flex items-center justify-center gap-2"
+              className="w-full px-4 py-3 rounded-2xl text-sm font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-100 transition flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>📲</span> Condividi su WhatsApp
             </button>
@@ -1307,7 +1577,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
               <button
                 type="button"
                 onClick={stampa}
-                className="w-full px-4 py-2.5 rounded-2xl text-xs font-bold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 transition flex items-center justify-center gap-2"
+                className="w-full px-4 py-2.5 rounded-2xl text-xs font-bold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>🖨️</span> Stampa Volantino A4
               </button>
