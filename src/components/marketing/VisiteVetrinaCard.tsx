@@ -41,6 +41,16 @@ export default function VisiteVetrinaCard() {
   const [dati, setDati] = useState<RispostaVisite | null>(null);
   const [carico, setCarico] = useState(true);
   const [indiceAttivo, setIndiceAttivo] = useState<number | null>(null);
+  // Su telefono il grafico usa un disegno più stretto: i testi restano leggibili invece di ridursi a ~4px
+  const [stretto, setStretto] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const aggiorna = () => setStretto(mq.matches);
+    aggiorna();
+    mq.addEventListener("change", aggiorna);
+    return () => mq.removeEventListener("change", aggiorna);
+  }, []);
 
   useEffect(() => {
     let annullato = false;
@@ -68,10 +78,10 @@ export default function VisiteVetrinaCard() {
   const selezionato =
     indiceAttivo !== null && serie[indiceAttivo] ? serie[indiceAttivo] : serie[serie.length - 1] || null;
 
-  // Dimensioni SVG coordinate interne
-  const W = 760;
-  const H = 190;
-  const padL = 34;
+  const W = stretto ? 360 : 760;
+  const H = stretto ? 210 : 190;
+  const fontAsse = stretto ? 11 : 10;
+  const padL = stretto ? 28 : 34;
   const padR = 14;
   const padT = 16;
   const padB = 30;
@@ -81,8 +91,7 @@ export default function VisiteVetrinaCard() {
   const barW = Math.max(6, Math.min(34, step * 0.64));
 
   return (
-    <div className="bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
-      {/* Intestazione & selettore periodo */}
+    <div className="bg-white text-slate-900 border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -100,7 +109,7 @@ export default function VisiteVetrinaCard() {
             )}
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
-            Misura quante persone aprono il tuo sito, il menù o la pagina prenotazioni dopo ogni storia o messaggio WhatsApp.
+            Misura quante persone aprono il tuo sito o la pagina prenotazioni dopo ogni storia o messaggio WhatsApp.
           </p>
         </div>
 
@@ -130,7 +139,6 @@ export default function VisiteVetrinaCard() {
         </div>
       ) : (
         <>
-          {/* 4 Contatori Principali */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
             <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
               <p className="text-[11px] font-semibold text-slate-500">Oggi</p>
@@ -154,7 +162,6 @@ export default function VisiteVetrinaCard() {
             </div>
           </div>
 
-          {/* Dettaglio giorno selezionato + Grafico SVG interattivo */}
           <div className="rounded-2xl border border-slate-100 bg-slate-50/50 p-3 sm:p-4 space-y-2">
             {selezionato && (
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs px-1">
@@ -184,28 +191,26 @@ export default function VisiteVetrinaCard() {
                 </linearGradient>
               </defs>
 
-              {/* Linee guida orizzontali */}
               {[0, 0.5, 1].map((f, idx) => {
                 const y = padT + plotH * (1 - f);
                 const val = Math.round(maxVal * f);
                 return (
                   <g key={idx}>
                     <line x1={padL} y1={y} x2={W - padR} y2={y} stroke="#e2e8f0" strokeDasharray={f === 0 ? undefined : "4 4"} strokeWidth="1" />
-                    <text x={padL - 6} y={y + 4} textAnchor="end" fontSize="10" fill="#94a3b8" fontWeight="600">
+                    <text x={padL - 6} y={y + 4} textAnchor="end" fontSize={fontAsse} fill="#94a3b8" fontWeight="600">
                       {val}
                     </text>
                   </g>
                 );
               })}
 
-              {/* Barre giornaliere */}
               {serie.map((p, i) => {
                 const cx = padL + step * i + step / 2;
                 const hBar = p.visitatori > 0 ? Math.max(4, (p.visitatori / maxVal) * plotH) : 2;
                 const yBar = padT + plotH - hBar;
                 const attivo = (indiceAttivo ?? serie.length - 1) === i;
                 const mostraData =
-                  giorni <= 7 || i === 0 || i === serie.length - 1 || i % 5 === 0;
+                  giorni <= 7 || i === serie.length - 1 || (i % (stretto ? 7 : 5) === 0 && serie.length - 1 - i >= (stretto ? 4 : 2));
 
                 return (
                   <g
@@ -214,7 +219,6 @@ export default function VisiteVetrinaCard() {
                     onMouseEnter={() => setIndiceAttivo(i)}
                     onClick={() => setIndiceAttivo(i)}
                   >
-                    {/* Area di tocco ampia per smartphone */}
                     <rect x={padL + step * i} y={padT} width={step} height={plotH + padB} fill="transparent" />
                     <rect
                       x={cx - barW / 2}
@@ -230,7 +234,7 @@ export default function VisiteVetrinaCard() {
                         x={cx}
                         y={H - 8}
                         textAnchor="middle"
-                        fontSize="10"
+                        fontSize={fontAsse}
                         fontWeight={attivo ? "800" : "600"}
                         fill={attivo ? "#0f172a" : "#64748b"}
                       >

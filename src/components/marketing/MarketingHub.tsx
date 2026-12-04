@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import VisiteVetrinaCard from "./VisiteVetrinaCard";
 
+export type SettoreMarketing = "ristorazione" | "estetica" | "parrucchiere" | "tecnico" | "retail" | "artigiano";
+
 interface BuonoBreve {
   id: string;
   codice: string;
@@ -65,7 +67,7 @@ interface ClienteVip {
 
 interface DatiHub {
   nomeAttivita: string;
-  settore: "ristorazione" | "estetica" | string;
+  settore: string;
   regoleCompleanno: {
     enabled: boolean;
     tipoValore: "IMPORTO" | "PERCENTUALE" | "SERVIZIO";
@@ -90,7 +92,10 @@ interface DatiHub {
 
 type SchedaId = "COMPLEANNI" | "PREMI" | "INATTIVI" | "VIP";
 
-const MODELLI_DEFAULT = {
+const MODELLI_DEFAULT: Record<
+  SettoreMarketing,
+  { compleanno: string; omaggioDefault: string; inattivi: string; vip: string; etichettaVisite: string }
+> = {
   ristorazione: {
     compleanno:
       "Tanti auguri in anticipo {nome}! 🎂✨ Per festeggiare il tuo compleanno ti aspettiamo da {attivita} con un pensiero speciale riservato a te.",
@@ -99,6 +104,7 @@ const MODELLI_DEFAULT = {
       "Ciao {nome}! 👋 È da un po' che non ci vediamo da {attivita}. Quando hai voglia di una bella serata a tavola ti aspettiamo con le novità del nostro menù!",
     vip:
       "Ciao {nome}! ✨ Abbiamo pensato a te per una novità speciale da {attivita}: scrivici qui su WhatsApp se vuoi riservare il tuo tavolo in anteprima!",
+    etichettaVisite: "visite",
   },
   estetica: {
     compleanno:
@@ -108,6 +114,47 @@ const MODELLI_DEFAULT = {
       "Ciao {nome}! 🌸 È da un po' che non ci vediamo da {attivita}. Quando vuoi concederti un momento di benessere per te, scrivici qui per scegliere l'orario più comodo!",
     vip:
       "Ciao {nome}! ✨ Abbiamo riservato alle nostre clienti più affezionate una promozione speciale da {attivita}: rispondi a questo messaggio per bloccare il tuo posto!",
+    etichettaVisite: "visite",
+  },
+  parrucchiere: {
+    compleanno:
+      "Tanti auguri {nome}! 🎂💈 Per festeggiare il tuo compleanno ti aspettiamo in poltrona da {attivita} con un regalo speciale riservato a te.",
+    omaggioDefault: "Rituale barba con panno caldo o shampoo specifico in omaggio",
+    inattivi:
+      "Ciao {nome}! 💈 È da un po' che non passi da {attivita}. Quando vuoi rinfrescare taglio o barba scrivici qui su WhatsApp per scegliere l'orario migliore!",
+    vip:
+      "Ciao {nome}! ✨ Abbiamo riservato ai clienti più affezionati una promo speciale da {attivita}: rispondi a questo messaggio per bloccare la tua poltrona!",
+    etichettaVisite: "appuntamenti",
+  },
+  tecnico: {
+    compleanno:
+      "Tanti auguri {nome}! 🎂🔧 Da tutto il team di {attivita} ti inviamo un buono speciale riservato a te per il prossimo intervento.",
+    omaggioDefault: "Check-up impianto gratuito o uscita senza diritto di chiamata",
+    inattivi:
+      "Ciao {nome}! 🔧 È passato un po' dall'ultimo controllo con {attivita}. Se vuoi programmare una verifica o manutenzione stagionale senza urgenze, scrivici pure qui!",
+    vip:
+      "Ciao {nome}! ✨ Abbiamo attivato una promozione stagionale prioritaria per i clienti storici di {attivita}: rispondi a questo messaggio per fissare il tuo intervento!",
+    etichettaVisite: "interventi",
+  },
+  retail: {
+    compleanno:
+      "Tanti auguri {nome}! 🎂🛍️ Per festeggiare il tuo compleanno ti aspettiamo in negozio da {attivita} con un buono regalo riservato solo a te.",
+    omaggioDefault: "Buono sconto o accessorio in omaggio in cassa",
+    inattivi:
+      "Ciao {nome}! 🛍️ È da un po' che non ci vediamo da {attivita}: sono appena arrivati nuovi articoli selezionati, passa a trovarci o scrivici qui!",
+    vip:
+      "Ciao {nome}! ✨ Anteprima riservata ai clienti VIP di {attivita}: scrivici qui su WhatsApp se vuoi vedere o mettere da parte i nuovi arrivi prima di tutti!",
+    etichettaVisite: "acquisti",
+  },
+  artigiano: {
+    compleanno:
+      "Tanti auguri {nome}! 🎂✨ Per celebrare il tuo compleanno ti aspettiamo in atelier da {attivita} con un pensiero esclusivo dedicato a te.",
+    omaggioDefault: "Lucidatura professionale o confezione regalo d'autore in omaggio",
+    inattivi:
+      "Ciao {nome}! ✨ È da un po' che non ci incontriamo in showroom da {attivita}. Ti aspettiamo in bottega per scoprire le ultime creazioni realizzate a mano!",
+    vip:
+      "Ciao {nome}! 💎 Invito riservato agli ospiti VIP di {attivita}: abbiamo appena ultimato nuovi pezzi unici in atelier, rispondi qui per prenotare una visione dedicata!",
+    etichettaVisite: "visite",
   },
 };
 
@@ -123,15 +170,15 @@ function compilaTesto(template: string, vars: Record<string, string>): string {
   return out;
 }
 
-export default function MarketingHub({ settore }: { settore: "ristorazione" | "estetica" }) {
+export default function MarketingHub({ settore }: { settore: SettoreMarketing }) {
   const testiBase = MODELLI_DEFAULT[settore] || MODELLI_DEFAULT.ristorazione;
+  const suSfondoScuro = settore === "parrucchiere";
 
   const [dati, setDati] = useState<DatiHub | null>(null);
   const [carico, setCarico] = useState(true);
   const [errore, setErrore] = useState<string | null>(null);
   const [scheda, setScheda] = useState<SchedaId>("COMPLEANNI");
 
-  // Filtri e opzioni Compleanni
   const [finestraGiorni, setFinestraGiorni] = useState<7 | 30 | 60>(30);
   const [msgCompleanno, setMsgCompleanno] = useState(testiBase.compleanno);
   const [tipoRegaloRapido, setTipoRegaloRapido] = useState<"PERCENTUALE" | "IMPORTO" | "SERVIZIO">("PERCENTUALE");
@@ -140,13 +187,11 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
   const [servizioRapido, setServizioRapido] = useState(testiBase.omaggioDefault);
   const [creazioneBuonoId, setCreazioneBuonoId] = useState<string | null>(null);
 
-  // Testi altre schede
   const [msgInattivi, setMsgInattivi] = useState(testiBase.inattivi);
   const [msgVip, setMsgVip] = useState(testiBase.vip);
   const [soloConsenso, setSoloConsenso] = useState(false);
   const [ricerca, setRicerca] = useState("");
 
-  // Tracciamento locale invii effettuati dall'operatore (per evitare doppi invii nello stesso mese/anno)
   const [contattati, setContattati] = useState<Record<string, boolean>>({});
   const storageKey = `taaaac_mkt_sent_${settore}_${new Date().toISOString().slice(0, 7)}`;
 
@@ -193,7 +238,7 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
   }, [caricaDati]);
 
   const origineApp = typeof window !== "undefined" ? window.location.origin : "";
-  const nomeAttivita = dati?.nomeAttivita || (settore === "ristorazione" ? "il nostro locale" : "il nostro salone");
+  const nomeAttivita = dati?.nomeAttivita || "la nostra attività";
 
   const compleanniFiltrati = useMemo(() => {
     if (!dati) return [];
@@ -309,21 +354,21 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
   const compleanni30Count = dati ? dati.compleanni.filter((c) => c.giorniMancanti <= 30).length : 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 mkt-mobile-inputs">
       {/* Intestazione + Accesso Studio Grafico AI */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+          <h1 className={`text-2xl font-black tracking-tight flex items-center gap-2 ${suSfondoScuro ? "text-white" : "text-slate-900"}`}>
             <span>📣</span> Marketing, Compleanni & Clienti
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          <p className={`text-xs sm:text-sm mt-1 ${suSfondoScuro ? "text-slate-300" : "text-slate-500"}`}>
             Coccola chi compie gli anni, premia i clienti fedeli e fai tornare chi manca da un po&apos; con messaggi WhatsApp 1-clic personalizzati.
           </p>
         </div>
 
         <a
           href="/dashboard/marketing/studio"
-          className="inline-flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white shadow-md shadow-indigo-200 transition shrink-0"
+          className="inline-flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white shadow-md shadow-indigo-950/20 transition shrink-0"
         >
           <div className="flex items-center gap-2.5">
             <span className="text-xl">🎨</span>
@@ -341,7 +386,7 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
 
       {/* Salute Rubrica CRM */}
       {stats && (
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="bg-white text-slate-900 border border-slate-200/90 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-slate-600">
             <span>
               👥 <strong className="text-slate-900">{stats.totaleClienti}</strong> clienti in archivio
@@ -431,17 +476,17 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
             <span className="text-xl font-black text-indigo-700">{carico ? "…" : dati?.vip.length ?? 0}</span>
           </div>
           <p className="font-bold text-sm text-slate-900 mt-2">Clienti VIP & Promo</p>
-          <p className="text-[11px] text-slate-500 mt-0.5">Inviti serate e promozioni</p>
+          <p className="text-[11px] text-slate-500 mt-0.5">Inviti e promozioni</p>
         </button>
       </div>
 
       {/* Barra Ricerca + Filtro Consenso */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-3.5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white text-slate-900 border border-slate-200 rounded-2xl p-3.5">
         <input
           value={ricerca}
           onChange={(e) => setRicerca(e.target.value)}
           placeholder="🔍 Cerca cliente per nome o telefono in questa lista…"
-          className="flex-1 text-sm px-3 py-1.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className="flex-1 text-sm px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
         />
         <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer shrink-0">
           <input
@@ -461,7 +506,7 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
       {/* ==================== SCHEDA 1: COMPLEANNI ==================== */}
       {scheda === "COMPLEANNI" && (
         <div className="space-y-4">
-          <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 sm:p-5 space-y-4">
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 sm:p-5 space-y-4 text-slate-900">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-black text-sm sm:text-base text-amber-950 flex items-center gap-2">
@@ -511,8 +556,7 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
                 />
               </div>
 
-              {/* Configuratore rapido per chi non ha ancora il buono */}
-              <div className="bg-white border border-amber-200/80 rounded-xl p-3.5 space-y-2.5">
+              <div className="bg-white border border-amber-200/80 rounded-xl p-3.5 space-y-2.5 text-slate-900">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-black text-slate-800">🎁 Regalo per &laquo;Crea Buono&raquo;</p>
                   <a href="/dashboard/impostazioni" className="text-[11px] font-semibold text-indigo-600 hover:underline">
@@ -549,7 +593,7 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
                       max={100}
                       value={valorePercRapido}
                       onChange={(e) => setValorePercRapido(Math.max(1, Math.min(100, Number(e.target.value) || 10)))}
-                      className="w-24 rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm font-bold"
+                      className="w-24 rounded-lg border border-slate-200 bg-white text-slate-900 px-2.5 py-1.5 text-sm font-bold"
                     />
                     <span className="text-xs text-slate-600 font-semibold">% di sconto</span>
                   </div>
@@ -562,7 +606,7 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
                       step="1"
                       value={valoreEuroRapido}
                       onChange={(e) => setValoreEuroRapido(Math.max(1, Number(e.target.value) || 10))}
-                      className="w-24 rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm font-bold"
+                      className="w-24 rounded-lg border border-slate-200 bg-white text-slate-900 px-2.5 py-1.5 text-sm font-bold"
                     />
                     <span className="text-xs text-slate-600 font-semibold">€ di buono regalo</span>
                   </div>
@@ -572,8 +616,8 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
                     value={servizioRapido}
                     maxLength={60}
                     onChange={(e) => setServizioRapido(e.target.value)}
-                    placeholder="Es. Dolce della casa / Piega omaggio"
-                    className="w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
+                    placeholder="Es. Omaggio speciale"
+                    className="w-full rounded-lg border border-slate-200 bg-white text-slate-900 px-2.5 py-1.5 text-xs"
                   />
                 )}
               </div>
@@ -585,7 +629,7 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
               Caricamento compleanni in corso…
             </div>
           ) : compleanniFiltrati.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-2">
+            <div className="bg-white border border-slate-200 rounded-2xl p-10 text-center space-y-2 text-slate-900">
               <p className="text-3xl">🎂</p>
               <p className="font-bold text-slate-800 text-sm">
                 Nessun compleanno nei prossimi {finestraGiorni} giorni con i filtri attuali.
@@ -595,7 +639,7 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
               </p>
             </div>
           ) : (
-            <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 overflow-hidden">
+            <div className="bg-white text-slate-900 border border-slate-200 rounded-2xl divide-y divide-slate-100 overflow-hidden">
               {compleanniFiltrati.map((c) => {
                 const keySent = `bday_${c.id}_${c.annoCompleanno}`;
                 const giaInviato = Boolean(contattati[keySent]);
@@ -640,7 +684,7 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
                       </div>
 
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-                        <span>📞 {c.telefono}</span>
+                        {c.telefono && <span>📞 {c.telefono}</span>}
                         {c.email && <span>✉️ {c.email}</span>}
                         <span>🏅 {c.punti} pt</span>
                         {c.buono ? (
@@ -669,7 +713,7 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
                           type="button"
                           disabled={creazioneBuonoId === c.id}
                           onClick={() => creaBuonoRapido(c)}
-                          className="px-3 py-2 rounded-xl text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 transition disabled:opacity-60"
+                          className="px-3 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 transition disabled:opacity-60"
                         >
                           {creazioneBuonoId === c.id ? "Creazione…" : "🎁 Crea Buono"}
                         </button>
@@ -679,12 +723,12 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
                         <button
                           type="button"
                           onClick={() => apriWhatsApp(c.waNumero, testoPronto, keySent)}
-                          className="px-3.5 py-2 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition"
+                          className="px-3.5 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition"
                         >
                           📲 Auguri WhatsApp
                         </button>
                       ) : (
-                        <span className="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-400">
+                        <span className="px-3 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-semibold bg-slate-100 text-slate-400">
                           No cellulare WA
                         </span>
                       )}
@@ -693,7 +737,7 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
                         <button
                           type="button"
                           onClick={() => apriEmail(c.email!, `Tanti auguri da ${nomeAttivita}! 🎂`, testoPronto, keySent)}
-                          className="px-3 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700"
+                          className="px-3 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-bold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700"
                         >
                           ✉️ Email
                         </button>
@@ -701,7 +745,7 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
 
                       <a
                         href={`/dashboard/clienti/${c.id}`}
-                        className="px-3 py-2 rounded-xl text-xs font-bold text-indigo-600 hover:bg-indigo-50"
+                        className="px-3 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-bold text-indigo-600 hover:bg-indigo-50"
                       >
                         Scheda →
                       </a>
@@ -717,17 +761,17 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
       {/* ==================== SCHEDA 2: QUASI A PREMIO ==================== */}
       {scheda === "PREMI" && (
         <div className="space-y-4">
-          <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4">
+          <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
             <h2 className="font-black text-sm sm:text-base text-emerald-950">
               🎯 Clienti vicini a un Premio Fedeltà (o già pronti a riscattarlo)
             </h2>
             <p className="text-xs text-emerald-800 mt-0.5">
-              Un piccolo promemoria su WhatsApp con il link diretto alla loro Tessera Punti è uno dei modi più efficaci per generare subito una nuova prenotazione!
+              Un piccolo promemoria su WhatsApp con il link diretto alla loro Tessera Punti è uno dei modi più efficaci per far tornare subito un cliente!
             </p>
           </div>
 
           {!dati?.fedeltaAttiva ? (
-            <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-2">
+            <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-2 text-slate-900">
               <p className="font-bold text-slate-800 text-sm">La Raccolta Punti è disattivata nelle Impostazioni.</p>
               <a href="/dashboard/impostazioni" className="inline-block text-xs font-bold text-indigo-600 underline">
                 Attivala in Impostazioni →
@@ -738,7 +782,7 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
               Nessun cliente è ancora in prossimità della soglia premi con i filtri attuali.
             </div>
           ) : (
-            <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 overflow-hidden">
+            <div className="bg-white text-slate-900 border border-slate-200 rounded-2xl divide-y divide-slate-100 overflow-hidden">
               {quasiPremioFiltrati.map((c) => {
                 const keySent = `rew_${c.id}_${c.puntiRichiesti}`;
                 const giaInviato = Boolean(contattati[keySent]);
@@ -781,14 +825,14 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
                         <button
                           type="button"
                           onClick={() => apriWhatsApp(c.waNumero, msg, keySent)}
-                          className="px-3.5 py-2 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white"
+                          className="px-3.5 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white"
                         >
                           📲 Invia saldo & tessera
                         </button>
                       ) : (
-                        <span className="px-3 py-2 rounded-xl text-xs bg-slate-100 text-slate-400">No cellulare WA</span>
+                        <span className="px-3 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 rounded-xl text-xs bg-slate-100 text-slate-400">No cellulare WA</span>
                       )}
-                      <a href={`/dashboard/clienti/${c.id}`} className="px-3 py-2 rounded-xl text-xs font-bold text-indigo-600 hover:bg-indigo-50">
+                      <a href={`/dashboard/clienti/${c.id}`} className="px-3 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-bold text-indigo-600 hover:bg-indigo-50">
                         Scheda →
                       </a>
                     </div>
@@ -803,7 +847,7 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
       {/* ==================== SCHEDA 3: INATTIVI 45+ GIORNI ==================== */}
       {scheda === "INATTIVI" && (
         <div className="space-y-4">
-          <div className="bg-rose-50/70 border border-rose-200 rounded-2xl p-4 space-y-2.5">
+          <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 space-y-2.5 text-slate-900">
             <div className="flex items-center justify-between">
               <h2 className="font-black text-sm sm:text-base text-rose-950">💤 Messaggio &laquo;Ti aspettiamo!&raquo; (Clienti assenti da 45+ giorni)</h2>
               <button
@@ -827,7 +871,7 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
               Ottimo! Nessun cliente abituale risulta assente da oltre 45 giorni con i filtri attuali.
             </div>
           ) : (
-            <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 overflow-hidden">
+            <div className="bg-white text-slate-900 border border-slate-200 rounded-2xl divide-y divide-slate-100 overflow-hidden">
               {inattiviFiltrati.map((c) => {
                 const keySent = `ina_${c.id}`;
                 const giaInviato = Boolean(contattati[keySent]);
@@ -854,7 +898,7 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
                         )}
                       </div>
                       <p className="text-xs text-slate-500 mt-1">
-                        📞 {c.telefono} · Storico: {c.visite} visite · {c.punti} punti
+                        {c.telefono ? `📞 ${c.telefono} · ` : ""}Storico: {c.visite} {testiBase.etichettaVisite} · {c.punti} punti
                       </p>
                     </div>
 
@@ -863,18 +907,18 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
                         <button
                           type="button"
                           onClick={() => apriWhatsApp(c.waNumero, msg, keySent)}
-                          className="px-3.5 py-2 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white"
+                          className="px-3.5 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white"
                         >
                           📲 Scrivigli su WhatsApp
                         </button>
                       ) : (
-                        <span className="px-3 py-2 rounded-xl text-xs bg-slate-100 text-slate-400">No cellulare WA</span>
+                        <span className="px-3 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 rounded-xl text-xs bg-slate-100 text-slate-400">No cellulare WA</span>
                       )}
                       {c.email && (
                         <button
                           type="button"
                           onClick={() => apriEmail(c.email!, `Ti aspettiamo da ${nomeAttivita}!`, msg, keySent)}
-                          className="px-3 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700"
+                          className="px-3 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-bold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700"
                         >
                           ✉️ Email
                         </button>
@@ -891,11 +935,11 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
       {/* ==================== SCHEDA 4: VIP & PROMO LIBERA ==================== */}
       {scheda === "VIP" && (
         <div className="space-y-4">
-          <div className="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-4 space-y-2.5">
+          <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 space-y-2.5 text-slate-900">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-black text-sm sm:text-base text-indigo-950">
-                  👑 Invito Promo & Serate ai tuoi Clienti Migliori
+                  👑 Invito Promo & Novità ai tuoi Clienti Migliori
                 </h2>
                 <p className="text-xs text-indigo-800">
                   Suggerimento: crea la locandina nello <a href="/dashboard/marketing/studio" className="underline font-bold">Studio Grafico AI</a>, incolla qui sotto la didascalia (usando <code className="bg-white/80 px-1 rounded">{"{nome}"}</code>) e inviala ai tuoi clienti affezionati allegando l&apos;immagine!
@@ -922,7 +966,7 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
               Nessun cliente abituale/VIP trovato con i filtri attuali.
             </div>
           ) : (
-            <div className="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 overflow-hidden">
+            <div className="bg-white text-slate-900 border border-slate-200 rounded-2xl divide-y divide-slate-100 overflow-hidden">
               {vipFiltrati.map((c) => {
                 const keySent = `vip_${c.id}`;
                 const giaInviato = Boolean(contattati[keySent]);
@@ -955,7 +999,7 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
                         )}
                       </div>
                       <p className="text-xs text-slate-500 mt-1">
-                        📞 {c.telefono} · {c.visite} visite · {c.punti} punti fedeltà
+                        {c.telefono ? `📞 ${c.telefono} · ` : ""}{c.visite} {testiBase.etichettaVisite} · {c.punti} punti fedeltà
                       </p>
                     </div>
 
@@ -964,18 +1008,18 @@ export default function MarketingHub({ settore }: { settore: "ristorazione" | "e
                         <button
                           type="button"
                           onClick={() => apriWhatsApp(c.waNumero, msg, keySent)}
-                          className="px-3.5 py-2 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white"
+                          className="px-3.5 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white"
                         >
                           📲 Invia su WhatsApp
                         </button>
                       ) : (
-                        <span className="px-3 py-2 rounded-xl text-xs bg-slate-100 text-slate-400">No cellulare WA</span>
+                        <span className="px-3 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 rounded-xl text-xs bg-slate-100 text-slate-400">No cellulare WA</span>
                       )}
                       {c.email && (
                         <button
                           type="button"
                           onClick={() => apriEmail(c.email!, `Novità speciale da ${nomeAttivita}`, msg, keySent)}
-                          className="px-3 py-2 rounded-xl text-xs font-bold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700"
+                          className="px-3 py-2.5 sm:py-2 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-bold bg-white border border-slate-200 hover:bg-slate-50 text-slate-700"
                         >
                           ✉️ Email
                         </button>

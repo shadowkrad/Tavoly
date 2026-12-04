@@ -131,7 +131,7 @@ export default function DashboardSidebar({ kdsEnabled = false }: DashboardSideba
   return (
     <>
       {/* Mobile Top Bar */}
-      <div className="md:hidden flex items-center justify-between px-4 py-2.5 bg-emerald-950 text-white border-b border-emerald-800 sticky top-0 z-40">
+      <div className="md:hidden flex items-center justify-between px-4 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] bg-emerald-950 text-white border-b border-emerald-800 sticky top-0 z-40">
         <Link href="/dashboard" className="flex items-center gap-1.5 min-w-0">
           <TaaaacLogo iconSize={20} textSize="text-base" showBadge={true} badgeText="Tavoly" dark={true} />
         </Link>

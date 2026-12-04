@@ -180,6 +180,15 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
   const [invioRicarica, setInvioRicarica] = useState(false);
   const [esitoRicarica, setEsitoRicarica] = useState<{ ok: boolean; testo: string } | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const [anteprimaPng, setAnteprimaPng] = useState<string | null>(null);
+  const [isIos, setIsIos] = useState(false);
+
+  useEffect(() => {
+    const ua = navigator.userAgent || "";
+    setIsIos(/iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+    // Su telefono il pannello di rifinitura parte chiuso: il campo prompt e il pulsante Genera restano subito raggiungibili
+    if (window.innerWidth < 1024) setMostraRifinitura(false);
+  }, []);
 
   useEffect(() => {
     fetch("/api/carta-grafica")
@@ -271,6 +280,10 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
       if (d?.code === "LAMPI_ESAURITI") setMostraRicarica(true);
 
       if (d?.ok) {
+        // Su telefono porta in vista l'anteprima appena generata
+        if (window.innerWidth < 1024) {
+          setTimeout(() => svgRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 150);
+        }
         if (d.proposta && modalita !== "SOLO_SFONDO") {
           applicaProposta(d.proposta);
         }
@@ -372,6 +385,24 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
   async function scarica() {
     const b = await aPng();
     if (!b) return setStato({ tipo: "err", testo: "Non riesco a preparare l'immagine." });
+    // iPhone/iPad (anche PWA installata): l'attributo download non è supportato.
+    // Prima il foglio di condivisione (Salva immagine / WhatsApp), poi un'anteprima da tenere premuta.
+    if (isIos) {
+      const file = new File([b], "locandina.png", { type: "image/png" });
+      const nav: any = navigator;
+      if (nav.canShare?.({ files: [file] })) {
+        try {
+          await nav.share({ files: [file], text: didascaliaSocial || titolo });
+          return;
+        } catch (e: any) {
+          if (e?.name === "AbortError") return;
+        }
+      }
+      const fr = new FileReader();
+      fr.onload = () => setAnteprimaPng(String(fr.result));
+      fr.readAsDataURL(b);
+      return;
+    }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(b);
     a.download = `${(att?.nome || "locandina").replace(/[^\w]+/g, "-").toLowerCase()}-${formato.toLowerCase()}.png`;
@@ -395,16 +426,32 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
 
   function stampa() {
     const svg = svgString();
-    const w = window.open("", "_blank");
-    if (!w) return setStato({ tipo: "err", testo: "Consenti le finestre pop-up per stampare." });
-    w.document.write(
+    if (!svg) return setStato({ tipo: "err", testo: "Non riesco a preparare la stampa." });
+    // Stampa da un frame nascosto: niente pop-up (bloccati nelle PWA e su telefono)
+    const iframe = document.createElement("iframe");
+    iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+    document.body.appendChild(iframe);
+    const doc = iframe.contentWindow?.document;
+    if (!doc) {
+      iframe.remove();
+      return setStato({ tipo: "err", testo: "Stampa non disponibile su questo dispositivo: usa «Condividi»." });
+    }
+    doc.open();
+    doc.write(
       "<!doctype html><html><head><title>Locandina</title><style>@page{size:A4;margin:0}html,body{margin:0}svg{width:100vw;height:auto;max-height:100vh}</style></head><body>" +
         svg +
-        "<scr" +
-        "ipt>window.onload=function(){setTimeout(function(){window.print()},300)}</scr" +
-        "ipt></body></html>"
+        "</body></html>"
     );
-    w.document.close();
+    doc.close();
+    setTimeout(() => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } catch {
+        setStato({ tipo: "err", testo: "Stampa non disponibile su questo dispositivo: usa «Condividi»." });
+      }
+      setTimeout(() => iframe.remove(), 60000);
+    }, 300);
   }
 
   const isStory = formato === "STORIA";
@@ -471,12 +518,12 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 mkt-mobile-inputs">
       <div className="grid lg:grid-cols-[1fr_410px] gap-6 items-start">
-        {/* COLONNA SINISTRA: ANTEPRIMA GRAFICA */}
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-white text-slate-900 p-2.5 rounded-2xl border border-slate-200">
-            <div className="flex flex-wrap gap-1.5">
+        {/* COLONNA SINISTRA: ANTEPRIMA GRAFICA (su telefono sta sotto il pannello comandi) */}
+        <div className="space-y-3 order-2 lg:order-1 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white text-slate-900 p-2.5 rounded-2xl border border-slate-200">
+            <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1.5 w-full sm:w-auto">
               {(Object.keys(FORMATI) as FormatoId[]).map((k) => (
                 <button
                   key={k}
@@ -484,21 +531,21 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                     setFormato(k);
                     setSfondoAI(null);
                   }}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+                  className={`px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 whitespace-nowrap ${
                     formato === k
                       ? "bg-slate-900 text-white shadow-sm"
                       : "bg-slate-50 text-slate-700 hover:bg-slate-100"
                   }`}
                 >
                   <span>{k === "STORIA" ? "📱" : k === "POST" ? "🖼️" : "📄"}</span>
-                  {FORMATI[k].nome}
+                  <span>{FORMATI[k].nome}</span>
                 </button>
               ))}
             </div>
 
             <button
               onClick={() => setVistaMockup(!vistaMockup)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition whitespace-nowrap self-end sm:self-auto ${
                 vistaMockup
                   ? "bg-indigo-50 border-indigo-200 text-indigo-700 font-bold"
                   : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
@@ -511,7 +558,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
 
           {/* Area Canvas SVG */}
           <div
-            className={`border rounded-3xl p-4 sm:p-8 flex items-center justify-center min-h-[500px] ${
+            className={`border rounded-3xl p-3 sm:p-8 flex items-center justify-center min-h-[340px] sm:min-h-[480px] ${
               suSfondoScuro ? "bg-slate-900/70 border-slate-800" : "bg-slate-950/5 border-slate-200/80"
             }`}
           >
@@ -527,7 +574,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                 viewBox={`0 0 ${f.w} ${f.h}`}
                 className="w-full h-auto rounded-2xl select-none"
                 style={{
-                  maxHeight: "72vh",
+                  maxHeight: "72dvh",
                   maxWidth: formato === "POST" ? 540 : formato === "STORIA" ? 340 : 440,
                 }}
                 xmlns="http://www.w3.org/2000/svg"
@@ -838,10 +885,30 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
               </svg>
             </div>
           </div>
+
+          {/* Azioni rapide sotto l'anteprima: solo su telefono, così non serve risalire al pannello */}
+          <div className="grid grid-cols-2 gap-2 lg:hidden">
+            <button
+              type="button"
+              onClick={scarica}
+              className="min-h-[44px] px-2.5 rounded-2xl text-xs font-black bg-slate-900 text-white shadow-md transition cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5"
+            >
+              <span>{isIos ? "📤" : "📥"}</span>
+              <span>{isIos ? "Salva / Condividi" : "Scarica PNG"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={condividi}
+              className="min-h-[44px] px-2.5 rounded-2xl text-xs font-black bg-emerald-600 text-white shadow-md transition cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5"
+            >
+              <span>📲</span>
+              <span>WhatsApp</span>
+            </button>
+          </div>
         </div>
 
-        {/* COLONNA DESTRA: PROMPT AI + RIFINITURA + EXPORT */}
-        <div className="space-y-4 bg-white text-slate-900 border border-slate-200/90 rounded-3xl p-5 shadow-xs">
+        {/* COLONNA DESTRA: PROMPT AI + RIFINITURA + EXPORT (su telefono viene per prima) */}
+        <div className="space-y-4 bg-white text-slate-900 border border-slate-200/90 rounded-3xl p-5 shadow-xs order-1 lg:order-2 min-w-0">
           {/* BARRA CREDITO: ⚡ LAMPI TAAAAC */}
           {isAmbienteDemo ? (
             <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs">
@@ -962,10 +1029,10 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
             <textarea
               value={promptCliente}
               maxLength={450}
-              rows={3}
+              rows={4}
               onChange={(e) => setPromptCliente(e.target.value)}
               placeholder={PLACEHOLDER_SETTORE[settore] || PLACEHOLDER_SETTORE.retail}
-              className="w-full border border-indigo-200/90 bg-white rounded-xl px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full border border-indigo-200/90 bg-white rounded-xl px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-h-[96px]"
             />
 
             <div className="space-y-1">
@@ -1086,7 +1153,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
                         }`}
                       >
                         <span className="text-sm">{s.icona}</span>
-                        <span className="text-[10px] font-black leading-tight">{s.nome}</span>
+                        <span className="text-[10px] font-black leading-tight">{settore === "ristorazione" && s.id === "GLASS" ? "Gourmet & Luxury" : s.nome}</span>
                       </button>
                     ))}
                   </div>
@@ -1221,7 +1288,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
           </div>
 
           {/* 3. AZIONI DI ESPORTAZIONE */}
-          <div className="grid grid-cols-1 gap-2 pt-3 border-t border-slate-100">
+          <div className="hidden lg:grid grid-cols-1 gap-2 pt-3 border-t border-slate-100">
             <button
               type="button"
               onClick={scarica}
@@ -1236,7 +1303,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
             >
               <span>📲</span> Condividi su WhatsApp
             </button>
-            {isVolantino && (
+            {isVolantino && !isIos && (
               <button
                 type="button"
                 onClick={stampa}
@@ -1248,6 +1315,25 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
           </div>
         </div>
       </div>
+
+      {/* iPhone senza foglio di condivisione: anteprima da tenere premuta per salvarla */}
+      {anteprimaPng && (
+        <div
+          className="fixed inset-0 z-[70] bg-slate-950/90 flex flex-col items-center justify-center p-4 gap-3"
+          style={{ paddingTop: "max(1rem, env(safe-area-inset-top))", paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}
+        >
+          <p className="text-white text-sm font-bold text-center">Tieni premuta l&apos;immagine e scegli «Salva immagine»</p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={anteprimaPng} alt="Locandina pronta" className="max-w-full rounded-xl shadow-2xl" style={{ maxHeight: "72dvh" }} />
+          <button
+            type="button"
+            onClick={() => setAnteprimaPng(null)}
+            className="min-h-[44px] px-6 rounded-2xl text-sm font-black bg-white text-slate-900 cursor-pointer"
+          >
+            Chiudi
+          </button>
+        </div>
+      )}
     </div>
   );
 }

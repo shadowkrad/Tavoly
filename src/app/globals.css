@@ -59,3 +59,17 @@ body {
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* Marketing & Studio Grafico (1.2.0): su telefono i campi a 16px evitano lo zoom automatico di iOS quando si tocca un campo */
+@media (max-width: 639px) {
+  .mkt-mobile-inputs input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  .mkt-mobile-inputs textarea,
+  .mkt-mobile-inputs select {
+    font-size: 16px !important;
+  }
+}
+
+/* PWA: evita rimbalzo elastico pagina su iOS/Android */
+html, body {
+  overscroll-behavior-y: contain;
+}
