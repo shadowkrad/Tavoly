@@ -36,6 +36,8 @@ export async function POST(req: NextRequest) {
     nomeAttivita: typeof body?.nomeAttivita === "string" ? body.nomeAttivita.slice(0, 60) : "",
     formato: ["1:1", "9:16", "3:4"].includes(body?.formato) ? body.formato : "1:1",
     modalita: ["COMPLETO", "SOLO_TESTI", "SOLO_SFONDO"].includes(body?.modalita) ? body.modalita : "COMPLETO",
+    livello: ["RISPARMIO", "STANDARD", "PRO"].includes(body?.livello) ? body.livello : "STANDARD",
+    stileFoto: ["EDITORIALE", "MINIMAL", "NEON", "ILLUSTRAZIONE"].includes(body?.stileFoto) ? body.stileFoto : "EDITORIALE",
   };
 
   let ultimoStatus = 0;
