@@ -29,6 +29,10 @@ export interface RegoleFedelta {
 
 export type OrigineMovimento = "SPESA" | "APPUNTAMENTO" | "BENVENUTO" | "MANUALE" | "PREMIO" | "STORNO";
 
+// Caricare punti in cassa (spesa o punti extra) o per un appuntamento/ordine pagato conta come visita:
+// azzera i giorni di assenza usati dalla Cabina Marketing.
+export const ORIGINI_VISITA: OrigineMovimento[] = ["SPESA", "APPUNTAMENTO", "MANUALE"];
+
 // Premi mostrati in Impostazioni finche' l'esercente non li modifica: devono essere gli stessi anche in cassa
 const PREMI_DI_PARTENZA: PremioFedelta[] = [
   { id: "rew_1", name: "Dolce della Casa in Omaggio", pointsRequired: 50, rewardType: "FREE_ITEM", freeItemName: "Dolce artigianale a scelta" },
@@ -130,7 +134,10 @@ export async function accreditaPunti(input: AccreditoInput, regole?: RegoleFedel
         operatore: input.operatore ?? null,
       },
     });
-    await tx.customerProfile.update({ where: { id: input.clienteId }, data: { loyaltyPoints: saldo } });
+    await tx.customerProfile.update({
+      where: { id: input.clienteId },
+      data: { loyaltyPoints: saldo, ...(ORIGINI_VISITA.includes(input.origine) ? { lastVisitAt: new Date() } : {}) },
+    });
     return { saldo, bonusBenvenuto: bonus };
   });
 }
