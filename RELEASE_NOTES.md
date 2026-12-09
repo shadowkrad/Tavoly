@@ -8,6 +8,7 @@
 
 ### 🛰️ Segnalazione automatica degli errori (predisposta, per ora spenta)
 - Il gestionale è pronto a segnalare al Core Taaaac gli errori imprevisti, già anonimizzati (niente nomi, telefoni, email o contenuti dei clienti), così i problemi si trovano e si correggono prima che li noti qualcuno. **Per ora è spenta**: si attiva solo quando lo decidiamo. Nessuna modifica per chi usa il gestionale.
+- La chiave usata per segnalare è dedicata (`SEGNALA_ERRORI_CHIAVE`): non attiva nessun'altra funzione collegata al Core.
 
 ---
 
