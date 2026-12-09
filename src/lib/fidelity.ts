@@ -375,7 +375,7 @@ export async function stornaMovimento(opts: {
     }
     const cliente = await tx.customerProfile.findUnique({
       where: { id: opts.clienteId },
-      select: { loyaltyPoints: true },
+      select: { loyaltyPoints: true, lastVisitAt: true },
     });
     if (!cliente) throw new Error("Cliente non trovato");
     if (cliente.loyaltyPoints < mov.punti) {
@@ -399,9 +399,28 @@ export async function stornaMovimento(opts: {
         operatore: opts.operatore ?? "Staff",
       },
     });
+    // Se l'accredito stornato aveva segnato l'ultima visita, torna la visita precedente
+    let dataUltimaVisita: Date | undefined;
+    if (
+      ORIGINI_VISITA.includes(mov.origine as OrigineMovimento) &&
+      cliente.lastVisitAt &&
+      Math.abs(cliente.lastVisitAt.getTime() - mov.createdAt.getTime()) < 5 * 60 * 1000
+    ) {
+      const giaStornati = await tx.movimentoPunti.findMany({
+        where: { clienteId: opts.clienteId, tipo: "RETTIFICA", origine: { startsWith: "STORNO:" } },
+        select: { origine: true },
+      });
+      const esclusi = [mov.id, ...giaStornati.map((s) => (s.origine ?? "").slice(7))];
+      const precedente = await tx.movimentoPunti.findFirst({
+        where: { clienteId: opts.clienteId, tipo: "ACCREDITO", origine: { in: ORIGINI_VISITA }, id: { notIn: esclusi }, createdAt: { lt: mov.createdAt } },
+        orderBy: { createdAt: "desc" },
+        select: { createdAt: true },
+      });
+      if (precedente) dataUltimaVisita = precedente.createdAt;
+    }
     await tx.customerProfile.update({
       where: { id: opts.clienteId },
-      data: { loyaltyPoints: saldo },
+      data: { loyaltyPoints: saldo, ...(dataUltimaVisita ? { lastVisitAt: dataUltimaVisita } : {}) },
     });
     return { saldo, stornati: mov.punti };
   });
