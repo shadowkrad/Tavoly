@@ -3,7 +3,7 @@ import { prisma, ensureDatabase } from "@/lib/prisma";
 import { isStaffAuthenticated } from "@/lib/auth";
 import { z } from "zod";
 import { cercaClientePerTelefono } from "@/lib/clienti-telefono";
-import { leggiRegole, puntiPerImporto, accreditaPunti, riscattaPremio, assicuraTokenTessera } from "@/lib/fidelity";
+import { leggiRegole, puntiPerImporto, accreditaPunti, riscattaPremio, rettificaPunti, stornaMovimento, assicuraTokenTessera } from "@/lib/fidelity";
 
 /** Cerca un cliente per telefono (anche con spazi o +39), per link/codice tessera o per nome. */
 async function trovaClienti(q: string) {
@@ -62,6 +62,18 @@ const operazioneSchema = z.discriminatedUnion("azione", [
     clienteId: z.string().min(1),
     premioId: z.string().min(1),
   }),
+  z.object({
+    azione: z.literal("RETTIFICA"),
+    clienteId: z.string().min(1),
+    punti: z.number().int().min(1).max(100000),
+    direzione: z.enum(["AGGIUNGI", "TOGLI"]),
+    motivo: z.string().max(160).optional(),
+  }),
+  z.object({
+    azione: z.literal("STORNA"),
+    clienteId: z.string().min(1),
+    movimentoId: z.string().min(1),
+  }),
 ]);
 
 export async function POST(req: NextRequest) {
@@ -102,6 +114,26 @@ export async function POST(req: NextRequest) {
         regole
       );
       return NextResponse.json({ success: true, accreditati: totale, bonusBenvenuto: r.bonusBenvenuto, saldo: r.saldo });
+    }
+
+    if (dati.azione === "RETTIFICA") {
+      const r = await rettificaPunti({
+        clienteId: dati.clienteId,
+        punti: dati.punti,
+        direzione: dati.direzione,
+        motivo: dati.motivo,
+        operatore,
+      });
+      return NextResponse.json({ success: true, punti: dati.punti, direzione: dati.direzione, saldo: r.saldo });
+    }
+
+    if (dati.azione === "STORNA") {
+      const r = await stornaMovimento({
+        clienteId: dati.clienteId,
+        movimentoId: dati.movimentoId,
+        operatore,
+      });
+      return NextResponse.json({ success: true, stornati: r.stornati, saldo: r.saldo });
     }
 
     const r = await riscattaPremio(dati.clienteId, dati.premioId, operatore);

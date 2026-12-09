@@ -292,3 +292,117 @@ export async function gestisciPuntiSpesa(opts: {
     console.error("[Fidelity] errore punti spesa ordine:", err);
   }
 }
+
+/**
+ * Rettifica manuale del saldo punti (aggiunta o sottrazione) con traccia in MovimentoPunti.
+ * Impedisce al saldo di scendere sotto zero.
+ */
+export async function rettificaPunti(opts: {
+  clienteId: string;
+  punti: number;
+  direzione: "AGGIUNGI" | "TOGLI";
+  motivo?: string | null;
+  operatore?: string | null;
+}): Promise<{ saldo: number }> {
+  const qta = Math.floor(Number(opts.punti));
+  if (!Number.isFinite(qta) || qta <= 0) {
+    throw new Error("Indica un numero di punti valido maggiore di zero");
+  }
+  return prisma.$transaction(async (tx) => {
+    const cliente = await tx.customerProfile.findUnique({
+      where: { id: opts.clienteId },
+      select: { loyaltyPoints: true },
+    });
+    if (!cliente) throw new Error("Cliente non trovato");
+    if (opts.direzione === "TOGLI" && cliente.loyaltyPoints < qta) {
+      throw new Error(
+        `Punti insufficienti: il cliente ha ${cliente.loyaltyPoints} punti, non puoi toglierne ${qta}`
+      );
+    }
+    const saldo =
+      opts.direzione === "AGGIUNGI" ? cliente.loyaltyPoints + qta : cliente.loyaltyPoints - qta;
+    const descrizione =
+      opts.motivo?.trim() ||
+      (opts.direzione === "AGGIUNGI"
+        ? `Rettifica manuale (+${qta} pt)`
+        : `Rettifica / storno manuale (−${qta} pt)`);
+
+    await tx.movimentoPunti.create({
+      data: {
+        clienteId: opts.clienteId,
+        punti: qta,
+        tipo: opts.direzione === "AGGIUNGI" ? "ACCREDITO" : "RETTIFICA",
+        origine: "MANUALE",
+        descrizione,
+        saldoDopo: saldo,
+        operatore: opts.operatore ?? "Staff",
+      },
+    });
+    await tx.customerProfile.update({
+      where: { id: opts.clienteId },
+      data: { loyaltyPoints: saldo },
+    });
+    return { saldo };
+  });
+}
+
+/**
+ * Storna un singolo movimento di accredito creando un movimento inverso di rettifica.
+ * Evita doppi storni tramite origine "STORNO:<movimentoId>".
+ */
+export async function stornaMovimento(opts: {
+  clienteId: string;
+  movimentoId: string;
+  operatore?: string | null;
+}): Promise<{ saldo: number; stornati: number }> {
+  return prisma.$transaction(async (tx) => {
+    const mov = await tx.movimentoPunti.findUnique({
+      where: { id: opts.movimentoId },
+    });
+    if (!mov || mov.clienteId !== opts.clienteId) {
+      throw new Error("Movimento non trovato per questo cliente");
+    }
+    if (mov.tipo !== "ACCREDITO" || mov.punti <= 0) {
+      throw new Error("È possibile stornare solo un movimento di accredito punti");
+    }
+    const marker = `STORNO:${mov.id}`;
+    const giaStornato = await tx.movimentoPunti.findFirst({
+      where: { clienteId: opts.clienteId, origine: marker },
+      select: { id: true },
+    });
+    if (giaStornato) {
+      throw new Error("Questo movimento è già stato stornato");
+    }
+    const cliente = await tx.customerProfile.findUnique({
+      where: { id: opts.clienteId },
+      select: { loyaltyPoints: true },
+    });
+    if (!cliente) throw new Error("Cliente non trovato");
+    if (cliente.loyaltyPoints < mov.punti) {
+      throw new Error(
+        `Saldo insufficiente per stornare ${mov.punti} punti (saldo attuale: ${cliente.loyaltyPoints})`
+      );
+    }
+    const saldo = cliente.loyaltyPoints - mov.punti;
+    const dataStr = new Date(mov.createdAt).toLocaleDateString("it-IT", {
+      day: "2-digit",
+      month: "2-digit",
+    });
+    await tx.movimentoPunti.create({
+      data: {
+        clienteId: opts.clienteId,
+        punti: mov.punti,
+        tipo: "RETTIFICA",
+        origine: marker,
+        descrizione: `Storno accredito del ${dataStr} (−${mov.punti} pt)`,
+        saldoDopo: saldo,
+        operatore: opts.operatore ?? "Staff",
+      },
+    });
+    await tx.customerProfile.update({
+      where: { id: opts.clienteId },
+      data: { loyaltyPoints: saldo },
+    });
+    return { saldo, stornati: mov.punti };
+  });
+}

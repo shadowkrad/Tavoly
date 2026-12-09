@@ -9,6 +9,7 @@ export interface MovimentoPuntiItem {
   id: string;
   punti: number;
   tipo: string;
+  origine?: string | null;
   descrizione?: string | null;
   createdAt: string;
 }
@@ -135,6 +136,8 @@ export default function ClienteFedeltaPanel({
   const [regole, setRegole] = useState<RegoleFedelta | null>(null);
   const [importo, setImporto] = useState("");
   const [extraPunti, setExtraPunti] = useState("");
+  const [direzionePunti, setDirezionePunti] = useState<"AGGIUNGI" | "TOGLI">("AGGIUNGI");
+  const [motivoRettifica, setMotivoRettifica] = useState("");
   const [lavoro, setLavoro] = useState(false);
   const [feedback, setFeedback] = useState<{ tipo: "ok" | "errore"; testo: string } | null>(null);
 
@@ -242,6 +245,22 @@ export default function ClienteFedeltaPanel({
             data.bonusBenvenuto ? ` (più ${data.bonusBenvenuto} di benvenuto)` : ""
           }. Nuovo saldo: ${data.saldo} punti.`,
         });
+      } else if (corpo.azione === "RETTIFICA") {
+        setExtraPunti("");
+        setMotivoRettifica("");
+        setDirezionePunti("AGGIUNGI");
+        setFeedback({
+          tipo: "ok",
+          testo:
+            corpo.direzione === "TOGLI"
+              ? `Rimossi ${data.punti} punti. Nuovo saldo: ${data.saldo} punti.`
+              : `Aggiunti ${data.punti} punti. Nuovo saldo: ${data.saldo} punti.`,
+        });
+      } else if (corpo.azione === "STORNA") {
+        setFeedback({
+          tipo: "ok",
+          testo: `Stornati ${data.stornati} punti. Nuovo saldo: ${data.saldo} punti.`,
+        });
       } else {
         setFeedback({
           tipo: "ok",
@@ -262,6 +281,16 @@ export default function ClienteFedeltaPanel({
     e.preventDefault();
     const imp = parseFloat(importo);
     const man = parseInt(extraPunti, 10);
+    if (direzionePunti === "TOGLI") {
+      if (!Number.isFinite(man) || man <= 0) return;
+      await operaCassa({
+        azione: "RETTIFICA",
+        direzione: "TOGLI",
+        punti: man,
+        motivo: motivoRettifica.trim() || undefined,
+      });
+      return;
+    }
     await operaCassa({
       azione: "ACCREDITA",
       importo: Number.isFinite(imp) && imp > 0 ? imp : undefined,
@@ -405,55 +434,137 @@ export default function ClienteFedeltaPanel({
       ) : regole?.enabled ? (
         <div className={`rounded-xl p-4 space-y-4 ${subBox}`}>
           <form onSubmit={handleAccredita} className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className={`text-xs font-bold uppercase tracking-wider ${mutedText}`}>
                 Gestisci punti dal profilo
               </h3>
-              <span className={`text-[11px] ${mutedText}`}>
-                Regola: {regole.pointsPerEuro} pt / €
-              </span>
+              <div className="flex items-center gap-2">
+                <div
+                  className={`inline-flex rounded-lg p-0.5 border text-[11px] font-bold ${
+                    dark ? "bg-slate-900 border-slate-800" : "bg-white border-slate-200"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setDirezionePunti("AGGIUNGI")}
+                    className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
+                      direzionePunti === "AGGIUNGI"
+                        ? "bg-emerald-600 text-white shadow-2xs"
+                        : dark
+                          ? "text-slate-400 hover:text-white"
+                          : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    + Aggiungi
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDirezionePunti("TOGLI");
+                      setImporto("");
+                    }}
+                    className={`px-2.5 py-1 rounded-md transition cursor-pointer ${
+                      direzionePunti === "TOGLI"
+                        ? "bg-rose-600 text-white shadow-2xs"
+                        : dark
+                          ? "text-slate-400 hover:text-white"
+                          : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    − Togli
+                  </button>
+                </div>
+                <span className={`text-[11px] hidden sm:inline ${mutedText}`}>
+                  Regola: {regole.pointsPerEuro} pt / €
+                </span>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+              {direzionePunti === "AGGIUNGI" ? (
+                <div>
+                  <label className={`block text-[11px] font-semibold mb-1 ${mutedText}`}>
+                    Spesa effettuata (€)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.50"
+                    value={importo}
+                    onChange={(e) => setImporto(e.target.value)}
+                    placeholder="es. 45.00"
+                    className={inputCls}
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label className={`block text-[11px] font-semibold mb-1 ${mutedText}`}>
+                    Motivo storno (opzionale)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={motivoRettifica}
+                    onChange={(e) => setMotivoRettifica(e.target.value)}
+                    placeholder="es. Correzione errore"
+                    className={inputCls}
+                  />
+                </div>
+              )}
               <div>
                 <label className={`block text-[11px] font-semibold mb-1 ${mutedText}`}>
-                  Spesa effettuata (€)
+                  {direzionePunti === "TOGLI" ? "Punti da togliere (−)" : "Punti extra manuali (+)"}
                 </label>
                 <input
                   type="number"
                   min={0}
-                  step="0.50"
-                  value={importo}
-                  onChange={(e) => setImporto(e.target.value)}
-                  placeholder="es. 45.00"
-                  className={inputCls}
-                />
-              </div>
-              <div>
-                <label className={`block text-[11px] font-semibold mb-1 ${mutedText}`}>
-                  Punti extra manuali (+)
-                </label>
-                <input
-                  type="number"
-                  min={0}
+                  max={direzionePunti === "TOGLI" ? punti : undefined}
                   step={1}
                   value={extraPunti}
                   onChange={(e) => setExtraPunti(e.target.value)}
-                  placeholder="es. 10"
+                  placeholder={direzionePunti === "TOGLI" ? "es. 13" : "es. 10"}
                   className={inputCls}
                 />
               </div>
               <button
                 type="submit"
-                disabled={lavoro || (!importo && !extraPunti)}
-                className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition disabled:opacity-40 cursor-pointer ${tema.btnPrimary}`}
+                disabled={
+                  lavoro ||
+                  (direzionePunti === "TOGLI"
+                    ? !(parseInt(extraPunti, 10) > 0) || (parseInt(extraPunti, 10) || 0) > punti
+                    : !importo && !extraPunti)
+                }
+                className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition disabled:opacity-40 cursor-pointer ${
+                  direzionePunti === "TOGLI"
+                    ? "bg-rose-600 hover:bg-rose-700 text-white"
+                    : tema.btnPrimary
+                }`}
               >
-                <Plus className="w-3.5 h-3.5" />
-                {lavoro ? "Salvataggio..." : "Accredita punti"}
+                {direzionePunti === "TOGLI" ? (
+                  <>
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    {lavoro ? "Salvataggio..." : "Togli punti"}
+                  </>
+                ) : (
+                  <>
+                    <Plus className="w-3.5 h-3.5" />
+                    {lavoro ? "Salvataggio..." : "Accredita punti"}
+                  </>
+                )}
               </button>
             </div>
 
-            {(anteprimaPunti > 0 || (parseInt(extraPunti, 10) || 0) > 0) && (
+            {direzionePunti === "TOGLI" && (parseInt(extraPunti, 10) || 0) > 0 && (
+              <p className={`text-[11px] font-medium ${dark ? "text-rose-400" : "text-rose-700"}`}>
+                {(parseInt(extraPunti, 10) || 0) > punti
+                  ? `Attenzione: il saldo attuale è ${punti} punti.`
+                  : `Verranno rimossi ${parseInt(extraPunti, 10)} punti (nuovo saldo: ${
+                      punti - (parseInt(extraPunti, 10) || 0)
+                    } punti).`}
+              </p>
+            )}
+
+            {direzionePunti === "AGGIUNGI" && (anteprimaPunti > 0 || (parseInt(extraPunti, 10) || 0) > 0) && (
               <p className={`text-[11px] font-medium ${dark ? "text-emerald-400" : "text-emerald-700"}`}>
                 Verranno accreditati{" "}
                 <strong>{anteprimaPunti + (parseInt(extraPunti, 10) || 0)} punti</strong>
@@ -623,34 +734,76 @@ export default function ClienteFedeltaPanel({
           <p className={`text-xs ${mutedText}`}>Nessun movimento punti per questo cliente.</p>
         ) : (
           <div className={dividerCls}>
-            {movimenti.map((m) => (
-              <div key={m.id} className="py-2.5 flex items-center justify-between text-xs gap-3">
-                <div className="min-w-0">
-                  <p className={`font-medium truncate ${dark ? "text-slate-200" : "text-gray-800"}`}>
-                    {m.descrizione || (m.tipo === "RISCATTO" ? "Riscatto premio" : "Accredito punti")}
-                  </p>
-                  <p className={`text-[11px] ${mutedText}`}>
-                    {new Date(m.createdAt).toLocaleString("it-IT", {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    })}
-                  </p>
+            {movimenti.map((m) => {
+              const isNegativo = m.tipo === "RISCATTO" || m.tipo === "RETTIFICA";
+              const giaStornato = movimenti.some((x) => x.origine === `STORNO:${m.id}`);
+              const puoStornare = m.tipo === "ACCREDITO" && m.punti > 0 && !giaStornato && punti >= m.punti;
+              return (
+                <div key={m.id} className="py-2.5 flex items-center justify-between text-xs gap-3">
+                  <div className="min-w-0">
+                    <p className={`font-medium truncate ${dark ? "text-slate-200" : "text-gray-800"}`}>
+                      {m.descrizione ||
+                        (m.tipo === "RISCATTO"
+                          ? "Riscatto premio"
+                          : m.tipo === "RETTIFICA"
+                            ? "Rettifica punti"
+                            : "Accredito punti")}
+                    </p>
+                    <p className={`text-[11px] ${mutedText}`}>
+                      {new Date(m.createdAt).toLocaleString("it-IT", {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
+                      {giaStornato && (
+                        <span className="ml-2 inline-block px-1.5 py-0.2 rounded bg-slate-200/70 text-slate-600 text-[10px] font-semibold">
+                          Stornato
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {puoStornare && (
+                      <button
+                        type="button"
+                        disabled={lavoro}
+                        onClick={() => {
+                          if (
+                            typeof window !== "undefined" &&
+                            window.confirm(
+                              `Vuoi stornare +${m.punti} punti (${m.descrizione || "Accredito"})?\nIl saldo passerà da ${punti} a ${punti - m.punti} punti.`
+                            )
+                          ) {
+                            operaCassa({ azione: "STORNA", movimentoId: m.id });
+                          }
+                        }}
+                        title="Annulla / Storna questo accredito"
+                        className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold transition cursor-pointer disabled:opacity-40 ${
+                          dark
+                            ? "border-slate-700 text-slate-300 hover:border-rose-500/50 hover:text-rose-300"
+                            : "border-gray-200 text-gray-600 hover:border-rose-300 hover:text-rose-700 hover:bg-rose-50"
+                        }`}
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        Storna
+                      </button>
+                    )}
+                    <span
+                      className={`text-sm font-bold ${
+                        isNegativo
+                          ? dark
+                            ? "text-rose-400"
+                            : "text-rose-600"
+                          : dark
+                            ? "text-emerald-400"
+                            : "text-emerald-600"
+                      }`}
+                    >
+                      {isNegativo ? `−${m.punti}` : `+${m.punti}`}
+                    </span>
+                  </div>
                 </div>
-                <span
-                  className={`text-sm font-bold shrink-0 ${
-                    m.tipo === "RISCATTO"
-                      ? dark
-                        ? "text-rose-400"
-                        : "text-rose-600"
-                      : dark
-                        ? "text-emerald-400"
-                        : "text-emerald-600"
-                  }`}
-                >
-                  {m.tipo === "RISCATTO" ? `−${m.punti}` : `+${m.punti}`}
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
