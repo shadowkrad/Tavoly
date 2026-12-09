@@ -1,5 +1,16 @@
 # 🚀 Tavoly — Release Notes
 
+## Novità della Versione 1.2.2 (Patch) — in sviluppo
+
+### 🎯 Fedeltà: statistiche più precise
+- **Movimenti del mese**: i punti accreditati per errore e poi stornati non vengono più contati.
+- **Data ultima visita**: se si storna l'ultimo accredito punti di un cliente, nella scheda torna la data della visita precedente.
+
+### 🛰️ Segnalazione degli imprevisti tecnici
+- Attiva sui siti dimostrativi (con chiave dedicata `SEGNALA_ERRORI_CHIAVE`), ancora spenta sui siti dei clienti: dai clienti il Core legge i registri dal server.
+
+---
+
 ## Novità della Versione 1.2.1 (Patch)
 
 ### 🎯 Correzione & Storno Punti Fedeltà in Autonomia
