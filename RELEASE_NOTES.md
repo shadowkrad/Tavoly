@@ -1,5 +1,13 @@
 # 🚀 Tavoly — Release Notes
 
+## Novità della Versione 1.2.1 (Patch)
+
+### 🎯 Correzione & Storno Punti Fedeltà in Autonomia
+- **Aggiungi o togli punti dalla scheda cliente**: nel box fedeltà del cliente ora puoi scegliere `+ Aggiungi` oppure `− Togli` con motivo opzionale (es. *"Correzione errore"*), con blocco automatico sotto lo zero e movimento tracciato nello storico.
+- **Storno in 1 clic sugli accrediti**: accanto ai movimenti di accredito nello storico della scheda cliente compare il pulsante **Storna** (con conferma del nuovo saldo) per annullare subito eventuali punti inseriti per sbaglio.
+
+---
+
 ## Novità della Versione 1.2.0 (Minor)
 
 ### 📈 Visite della Vetrina Online con Grafico (7 / 30 giorni)
