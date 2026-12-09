@@ -190,7 +190,7 @@ export async function segnalaErrore(dati: {
 
     const res = await fetch(`${urlCore()}/api/internal/report-error`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "x-taaaac-key": process.env.TAAAAC_INTERNAL_KEY || "" },
+      headers: { "Content-Type": "application/json", "x-taaaac-key": process.env.SEGNALA_ERRORI_CHIAVE || process.env.TAAAAC_INTERNAL_KEY || "" },
       body: JSON.stringify(corpo),
       cache: "no-store",
       signal: AbortSignal.timeout(3000),
