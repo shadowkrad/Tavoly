@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { creaCookieFirmato, verificaCookieFirmato } from "./firma-sessione";
 
 export const STAFF_COOKIE_NAME = "tavoly_staff_session";
 export const MAINTENANCE_COOKIE_NAME = "tavoly_maintenance_session";
@@ -37,12 +38,12 @@ export interface MaintenanceSessionData {
 export async function isStaffAuthenticated(): Promise<boolean> {
   const cookieStore = await cookies();
   const session = cookieStore.get(STAFF_COOKIE_NAME);
-  return session?.value === "authenticated";
+  return verificaCookieFirmato("tavoly-staff", session?.value);
 }
 
 export async function setStaffSession(): Promise<void> {
   const cookieStore = await cookies();
-  cookieStore.set(STAFF_COOKIE_NAME, "authenticated", {
+  cookieStore.set(STAFF_COOKIE_NAME, await creaCookieFirmato("tavoly-staff", 7), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",

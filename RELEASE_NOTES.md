@@ -2,6 +2,10 @@
 
 ## Novità della Versione 1.2.2 (Patch) — in sviluppo
 
+### 🔒 Sicurezza: accesso amministratore firmato
+- Il "biglietto" di accesso dell'amministratore non è più un testo fisso: contiene una scadenza e una firma calcolata con la chiave segreta del gestionale. Un biglietto inventato non vale più.
+- Chi è già collegato dovrà rientrare una volta dopo l'aggiornamento.
+
 ### 🎯 Fedeltà: statistiche più precise
 - **Movimenti del mese**: i punti accreditati per errore e poi stornati non vengono più contati.
 - **Data ultima visita**: se si storna l'ultimo accredito punti di un cliente, nella scheda torna la data della visita precedente.
