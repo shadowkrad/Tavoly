@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isStaffAuthenticated } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { parseShowcaseConfig, DEFAULT_TAVOLY_SHOWCASE_CONFIG } from "@/lib/showcase-defaults";
@@ -30,6 +31,9 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
+  if (!(await isStaffAuthenticated())) {
+    return NextResponse.json({ error: "Non autorizzato" }, { status: 401 });
+  }
   try {
     const body = await req.json();
     // Nome, indirizzo, telefono, email, descrizione e orari non si modificano dallo Studio:

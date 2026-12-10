@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isStaffAuthenticated } from "@/lib/auth";
 import { sendNotificationMail } from "@/lib/taaaac-mailer";
 
 export async function POST(req: NextRequest) {
+  if (!(await isStaffAuthenticated())) {
+    return NextResponse.json({ error: "Non autorizzato" }, { status: 401 });
+  }
   try {
     const body = await req.json().catch(() => ({}));
     const toEmail = body.to || "info@taaaac.eu";

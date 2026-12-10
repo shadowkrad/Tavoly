@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isStaffAuthenticated } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  if (!(await isStaffAuthenticated())) {
+    return NextResponse.json({ error: "Non autorizzato" }, { status: 401 });
+  }
   try {
     const { searchParams } = new URL(req.url);
     const includeCompleted = searchParams.get("all") === "true";
