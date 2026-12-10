@@ -1,5 +1,12 @@
 # 🚀 Tavoly — Release Notes
 
+## Novità della Versione 1.3.0 (Minor) — in sviluppo
+
+### 🧹 Interfaccia più pulita
+- Tolti i piccoli badge con il numero di versione ("Novità v1.x") dalle schermate dei gestionali.
+
+---
+
 ## Novità della Versione 1.2.2 (Patch) — in sviluppo
 
 ### 🔒 Sicurezza: accesso amministratore firmato

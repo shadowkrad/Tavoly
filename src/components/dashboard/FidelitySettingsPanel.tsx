@@ -119,9 +119,6 @@ export default function FidelitySettingsPanel({ data, onChange }: FidelitySettin
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-lg font-bold text-neutral-900 dark:text-white">Taaaac Fidelity & Raccolta Punti</h3>
-                <span className="px-2 py-0.5 text-xs font-semibold uppercase tracking-wider rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
-                  Novità v1.1.0
-                </span>
               </div>
               <p className="text-sm text-neutral-500 dark:text-neutral-400 mt-1">
                 Fidelizza i tuoi clienti assegnando punti automatici su ogni ordine asporto e conto tavolo. I clienti ricevono il saldo punti direttamente su Telegram o WhatsApp.
