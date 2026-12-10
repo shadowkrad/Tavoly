@@ -1529,9 +1529,6 @@ export default function TavolyImpostazioniPage() {
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <span>🍽️</span> Layout & Fotografie Menù Digitale QR
               </h3>
-              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                Novità v1.0.4
-              </span>
             </div>
             <div className="flex items-start justify-between gap-4 p-4 rounded-xl border border-slate-200 bg-slate-50/50">
               <div className="space-y-1">
