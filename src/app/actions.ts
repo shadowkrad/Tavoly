@@ -1116,7 +1116,8 @@ export async function createTakeawayOrderAction(data: {
 }
 
 export async function updateTakeawayOrderStatusAction(id: string, rawStatus: string) {
-  await soloOperativo();
+  await soloCucina();
+  if (rawStatus === "ANNULLATO") await soloOperativo();
   try {
     let status = rawStatus;
     if (status === "SERVITO") {
@@ -1325,6 +1326,7 @@ export async function createTableOrderAction(data: {
 
 export async function updateTableOrderStatusAction(id: string, status: string) {
   await soloCucina();
+  if (status === "ANNULLATO") await soloOperativo();
   try {
     const validStatuses = ["IN_CODA", "IN_PREPARAZIONE", "PRONTO", "SERVITO", "ANNULLATO"];
     if (!validStatuses.includes(status)) {
@@ -1903,7 +1905,7 @@ import {
 import { sendEscPosToNetworkPrinter } from "@/lib/escpos-network.server";
 
 export async function getPrinterConfigAction(): Promise<PrinterConfig> {
-  await soloOperativo();
+  await soloCucina();
   try {
     const rawSetting = await prisma.localSetting.findUnique({
       where: { key: "thermal_printer_config" },
@@ -1972,7 +1974,7 @@ export async function testPrintEscPosAction(overrideConfig?: Partial<PrinterConf
 }
 
 export async function printTableOrderEscPosAction(tableOrderId: string) {
-  await soloOperativo();
+  await soloCucina();
   try {
     const [order, config, tenantConfig] = await Promise.all([
       prisma.tableOrder.findUnique({ where: { id: tableOrderId } }),
@@ -2026,7 +2028,7 @@ export async function printTableOrderEscPosAction(tableOrderId: string) {
 }
 
 export async function printTakeawayOrderEscPosAction(takeawayOrderId: string) {
-  await soloOperativo();
+  await soloCucina();
   try {
     const [order, config, tenantConfig] = await Promise.all([
       prisma.takeawayOrder.findUnique({ where: { id: takeawayOrderId } }),

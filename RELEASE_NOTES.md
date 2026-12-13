@@ -5,8 +5,13 @@
 ### 👥 Accessi personali dei collaboratori, al posto del PIN
 - In Impostazioni → Dispositivi il titolare aggiunge la persona e le manda un link: vale 48 ore e una volta sola.
 - Ognuno sceglie la propria password. Il titolare può scollegare, rifare il link o eliminare: l'effetto è immediato.
-- Il collaboratore vede sala, prenotazioni, asporto e cucina; il profilo "solo monitor cucina" vede la cucina. Il resto resta al titolare.
+- Il collaboratore vede sala, prenotazioni, asporto e cucina. Il resto resta al titolare.
 - Il PIN condiviso non fa più entrare.
+
+### 🍳 Monitor di cucina senza PIN
+- Il titolare genera in Impostazioni un codice (10 minuti, una volta sola) e lo scrive sullo schermo in cucina, all'indirizzo /monitor.
+- Lo schermo si protegge con il PIN o l'impronta del dispositivo, chiesti una volta al giorno.
+- Lo schermo vede e fa avanzare le comande, anche d'asporto; non incassa, non annulla e non apre il gestionale. Il titolare lo scollega quando vuole.
 
 ### 🔐 Secondo fattore obbligatorio per il titolare
 - Dopo email e password serve anche il codice di un'app (o un codice di recupero) oppure la passkey del dispositivo (impronta, volto o PIN del telefono).

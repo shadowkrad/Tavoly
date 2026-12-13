@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react";
 import { Users, Copy } from "lucide-react";
 
-type Riga = { id: string; nome: string; email: string; ruolo: string; stato: "invitato" | "attivo" | "scollegato"; ultimoAccesso: string | null };
+type Riga = { id: string; nome: string; email: string | null; ruolo: string; protetto: boolean; stato: "invitato" | "attivo" | "scollegato"; ultimoAccesso: string | null };
 
 export default function CollaboratoriCard() {
   const [righe, setRighe] = useState<Riga[]>([]);
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
-  const [ruolo, setRuolo] = useState("COLLABORATORE");
+  const [schermo, setSchermo] = useState("");
+  const [codice, setCodice] = useState<{ codice: string; indirizzo: string } | null>(null);
   const [link, setLink] = useState("");
   const [messaggio, setMessaggio] = useState("");
 
@@ -27,13 +28,14 @@ export default function CollaboratoriCard() {
     const d = await r.json().catch(() => ({}));
     if (!r.ok) return setMessaggio(d.error || "Operazione non riuscita");
     setLink(d.link || "");
+    setCodice(d.codice ? d : null);
     await carica();
     return true;
   };
 
   const aggiungi = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (await invia({ nome, email, ruolo })) {
+    if (await invia({ nome, email })) {
       setNome("");
       setEmail("");
     }
@@ -50,13 +52,9 @@ export default function CollaboratoriCard() {
         <p className="text-xs text-slate-500 mt-1">Ogni persona ha il suo accesso, senza PIN condivisi. Vede solo il lavoro di tutti i giorni: impostazioni e dati dell&apos;attività restano a te.</p>
       </div>
 
-      <form onSubmit={aggiungi} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto_auto]">
+      <form onSubmit={aggiungi} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
         <input required placeholder="Nome" value={nome} onChange={(e) => setNome(e.target.value)} className={campo} />
         <input required type="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className={campo} />
-        <select value={ruolo} onChange={(e) => setRuolo(e.target.value)} className={campo}>
-          <option value="COLLABORATORE">Collaboratore</option>
-          <option value="CUCINA">Solo monitor cucina</option>
-        </select>
         <button className="bg-slate-900 hover:bg-black text-white font-bold text-sm rounded-xl px-4 py-2 cursor-pointer">Aggiungi</button>
       </form>
 
@@ -71,17 +69,35 @@ export default function CollaboratoriCard() {
         </div>
       )}
 
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (await invia({ azione: "monitor", nome: schermo })) setSchermo("");
+        }}
+        className="flex flex-col sm:flex-row gap-2 border-t border-slate-100 pt-4"
+      >
+        <input required placeholder="Schermo in cucina (es. Cucina)" value={schermo} onChange={(e) => setSchermo(e.target.value)} className={campo + " flex-1"} />
+        <button className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm rounded-xl px-4 py-2 cursor-pointer">Collega un monitor cucina</button>
+      </form>
+
+      {codice && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-1 text-center">
+          <p className="text-xs text-amber-900 font-semibold">Sullo schermo in cucina apri {codice.indirizzo} e scrivi questo codice (vale 10 minuti, una volta sola):</p>
+          <p className="text-2xl font-mono font-black tracking-widest text-slate-900">{codice.codice}</p>
+        </div>
+      )}
+
       <ul className="divide-y divide-slate-100">
         {righe.map((c) => (
           <li key={c.id} className="py-3 flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="text-sm font-bold text-slate-900 truncate">{c.nome}</p>
               <p className="text-[11px] text-slate-500 truncate">
-                {c.email} · {c.ruolo === "CUCINA" ? "monitor cucina" : "collaboratore"} · {c.stato}
+                {c.ruolo === "CUCINA" ? `monitor cucina · ${c.stato === "attivo" ? (c.protetto ? "collegato e protetto" : "collegato senza protezione") : c.stato === "invitato" ? "in attesa del codice" : "scollegato"}` : `${c.email} · collaboratore · ${c.stato}`}
               </p>
             </div>
             <div className="flex gap-1.5">
-              <button onClick={() => confirm(`Creare un nuovo link per ${c.nome}? La password attuale non varrà più.`) && invia({ azione: "invito", id: c.id })} className={tasto}>Nuovo link</button>
+              <button onClick={() => confirm(c.ruolo === "CUCINA" ? `Nuovo codice per ${c.nome}? Lo schermo collegato ora si scollega.` : `Creare un nuovo link per ${c.nome}? La password attuale non varrà più.`) && invia({ azione: "invito", id: c.id })} className={tasto}>{c.ruolo === "CUCINA" ? "Nuovo codice" : "Nuovo link"}</button>
               {c.stato !== "scollegato" && (
                 <button onClick={() => confirm(`Scollegare ${c.nome} da tutti i dispositivi?`) && invia({ azione: "scollega", id: c.id })} className={tasto}>Scollega</button>
               )}

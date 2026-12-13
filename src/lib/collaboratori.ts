@@ -15,13 +15,13 @@ export const RUOLI = ["COLLABORATORE", "CUCINA"] as const;
 const impronta = (t: string) => createHash("sha256").update(t).digest("hex");
 const scopo = (id: string, versione: number) => `tavoly-collab:${id}:${versione}`;
 
-export async function apriSessioneCollaboratore(id: string, versione: number): Promise<void> {
-  const firmato = await creaCookieFirmato(scopo(id, versione), GIORNI_SESSIONE);
+export async function apriSessioneCollaboratore(id: string, versione: number, giorni = GIORNI_SESSIONE): Promise<void> {
+  const firmato = await creaCookieFirmato(scopo(id, versione), giorni);
   (await cookies()).set(COOKIE_COLLABORATORE, `${id}.${versione}.${firmato}`, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    maxAge: 60 * 60 * 24 * GIORNI_SESSIONE,
+    maxAge: Math.round(60 * 60 * 24 * giorni),
     path: "/",
   });
 }
@@ -37,7 +37,7 @@ export async function collaboratoreCorrente() {
   const [id, versione, scade, firma] = valore.split(".");
   if (!id || !firma || !(await verificaCookieFirmato(scopo(id, Number(versione)), `${scade}.${firma}`))) return null;
   const c = await prisma.collaboratore.findUnique({ where: { id } });
-  return c && c.attivo && c.passwordHash && c.versione === Number(versione) ? c : null;
+  return c && c.attivo && (c.passwordHash || c.collegatoIl) && c.versione === Number(versione) ? c : null;
 }
 
 /** Nuovo link di invito: vale 48 ore e una volta sola. La password precedente e le sessioni aperte decadono. */
@@ -54,12 +54,12 @@ export async function creaInvito(id: string): Promise<string> {
 export async function scollega(id: string): Promise<void> {
   await prisma.collaboratore.update({
     where: { id },
-    data: { attivo: false, passwordHash: null, invitoHash: null, invitoScade: null, versione: { increment: 1 } },
+    data: { attivo: false, passwordHash: null, invitoHash: null, invitoScade: null, collegatoIl: null, credentialId: null, publicKey: null, versione: { increment: 1 } },
   });
 }
 
 export async function accettaInvito(token: string, password: string) {
-  const c = await prisma.collaboratore.findFirst({ where: { invitoHash: impronta(token), attivo: true } });
+  const c = await prisma.collaboratore.findFirst({ where: { invitoHash: impronta(token), attivo: true, ruolo: "COLLABORATORE" } });
   if (!c || !c.invitoScade || c.invitoScade < new Date()) return null;
   // una volta sola: l'aggiornamento riesce soltanto se l'invito è ancora quello
   const usato = await prisma.collaboratore.updateMany({

@@ -29,6 +29,9 @@ export default function AccessoCollaboratore() {
       <input type="password" required autoComplete="current-password" placeholder="La tua password" value={password} onChange={(e) => setPassword(e.target.value)} className={campo} />
       <button disabled={attesa} className="w-full bg-slate-900 hover:bg-black text-white font-bold py-3 rounded-xl text-sm disabled:opacity-50 cursor-pointer">Entra</button>
       <p className="text-[11px] text-slate-400 text-center">Il primo accesso si fa dal link che ti manda il titolare.</p>
+      <p className="text-[11px] text-center">
+        <a href="/monitor" className="text-slate-500 underline">Collega uno schermo da cucina</a>
+      </p>
     </form>
   );
 }
