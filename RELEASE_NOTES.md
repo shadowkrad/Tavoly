@@ -1,5 +1,12 @@
 # 🚀 Tavoly — Release Notes
 
+## Novità della Versione 1.2.4 (Patch)
+
+### 🔒 Sicurezza: pagine del gestionale
+- I dati mostrati nelle pagine del gestionale potevano essere letti senza accesso: ora ogni pagina controlla chi la chiede.
+
+---
+
 ## Novità della Versione 1.2.3 (Patch)
 
 ### 🔒 Sicurezza: operazioni del gestionale riservate a chi ha fatto l'accesso
