@@ -8,6 +8,7 @@ import MaintenanceBanner from "@/components/dashboard/MaintenanceBanner";
 import { isStaffAuthenticated, getMaintenanceSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { collaboratoreCorrente } from "@/lib/collaboratori";
+import { headers as intestazioni } from "next/headers";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -29,6 +30,11 @@ export default async function DashboardLayout({
   }
   if (collaboratore?.ruolo === "CUCINA") {
     redirect("/cucina");
+  }
+  // un collaboratore apre solo le pagine del lavoro di tutti i giorni
+  const percorso = (await intestazioni()).get("x-pathname") || "";
+  if (collaboratore && percorso && !["/dashboard", "/dashboard/prenotazioni", "/dashboard/asporto", "/dashboard/cucina"].includes(percorso)) {
+    redirect("/dashboard");
   }
 
   const { getIsKdsEnabled } = await import("@/lib/kds-setting");
