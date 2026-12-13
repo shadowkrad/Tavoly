@@ -1,5 +1,12 @@
 # 🚀 Tavoly — Release Notes
 
+## Novità della Versione 1.2.3 (Patch)
+
+### 🔒 Sicurezza: operazioni del gestionale riservate a chi ha fatto l'accesso
+- Alcune operazioni del gestionale potevano essere richiamate da internet senza accesso: ora ogni operazione controlla chi la chiede.
+
+---
+
 ## Novità della Versione 1.2.2 (Patch) — in sviluppo
 
 ### 🔒 Sicurezza: accesso amministratore firmato

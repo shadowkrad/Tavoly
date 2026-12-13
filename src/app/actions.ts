@@ -10,38 +10,23 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { sendNotificationMail } from "@/lib/taaaac-mailer";
 import { triggerGoogleReviewBooster } from "@/lib/omnichannel-client";
-import { setStaffSession, clearStaffSession, verifyStaffPasswordOrPin, verifyStaffPin } from "@/lib/auth";
+import { clearStaffSession, isStaffAuthenticated } from "@/lib/auth";
 import {
   publicReservationSchema,
-  staffLoginSchema,
   tablePositionSchema,
   createTableSchema,
   walkInSchema,
 } from "@/lib/validations";
 
+// Le funzioni di questo file sono richiamabili da internet da chiunque: il controllo dell'accesso
+// va fatto DENTRO ciascuna (la protezione delle pagine non basta). Pubbliche sono solo
+// prenotazione e asporto dal sito, più l'uscita.
+async function soloStaff() {
+  if (!(await isStaffAuthenticated())) throw new Error("Accesso non autorizzato");
+}
+
 // --- AUTH ACTIONS ---
-export async function loginStaffAction(credential: string) {
-  const result = staffLoginSchema.safeParse({ pin: credential });
-  if (!result.success) {
-    return { success: false, error: result.error.issues[0]?.message || "Credenziali non valide" };
-  }
 
-  if (!verifyStaffPasswordOrPin(result.data.pin)) {
-    return { success: false, error: "Password o PIN errato. Riprova." };
-  }
-
-  await setStaffSession();
-  return { success: true };
-}
-
-export async function loginDemoAction(): Promise<{ success: boolean; error?: string }> {
-  try {
-    await setStaffSession();
-    return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Errore durante l'accesso demo" };
-  }
-}
 
 export async function logoutStaffAction() {
   await clearStaffSession();
@@ -175,11 +160,13 @@ export async function createPublicReservationAction(formData: FormData) {
 
 // Alias for modal compatibility
 export async function createReservation(formData: FormData) {
+  await soloStaff();
   return createPublicReservationAction(formData);
 }
 
 // --- STAFF TABLE & CANVAS ACTIONS ---
 export async function updateTableStatus(tableId: string, status: string) {
+  await soloStaff();
   try {
     const current = await prisma.table.findUnique({ where: { id: tableId } });
     let newSeated = current?.seatedCount || 0;
@@ -207,6 +194,7 @@ export async function updateTableStatus(tableId: string, status: string) {
 }
 
 export async function updateTablePositionAction(tableId: string, posX: number, posY: number) {
+  await soloStaff();
   const parsed = tablePositionSchema.safeParse({ tableId, posX, posY });
   if (!parsed.success) {
     return { success: false, error: "Coordinate non valide" };
@@ -229,6 +217,7 @@ export async function updateTablePositionAction(tableId: string, posX: number, p
 }
 
 export async function updateTableSeatedCountAction(tableId: string, delta: number) {
+  await soloStaff();
   try {
     const table = await prisma.table.findFirst({ where: { OR: [{ id: tableId }, { number: tableId }] } });
     if (!table) return { success: false, error: "Tavolo non trovato" };
@@ -259,6 +248,7 @@ export async function updateTableSeatedCountAction(tableId: string, delta: numbe
 }
 
 export async function createCustomTableAction(formData: FormData) {
+  await soloStaff();
   const raw = {
     number: formData.get("number"),
     capacity: formData.get("capacity"),
@@ -307,6 +297,7 @@ export async function createCustomTableAction(formData: FormData) {
 }
 
 export async function createWalkInAction(tableId: string, guestCount: number) {
+  await soloStaff();
   const parsed = walkInSchema.safeParse({ tableId, guestCount });
   if (!parsed.success) {
     return { success: false, error: "Dati non validi per cliente al volo" };
@@ -356,6 +347,7 @@ export async function createWalkInAction(tableId: string, guestCount: number) {
 }
 
 export async function updateReservationStatus(reservationId: string, status: string) {
+  await soloStaff();
   try {
     const res = await prisma.reservation.update({
       where: { id: reservationId },
@@ -399,6 +391,7 @@ export async function updateReservationStatus(reservationId: string, status: str
 }
 
 export async function assignTableToReservationAction(reservationId: string, tableId: string | null) {
+  await soloStaff();
   try {
     const reservation = await prisma.reservation.findUnique({
       where: { id: reservationId },
@@ -447,6 +440,7 @@ export async function updateReservationDetailsAction(
     notes?: string | null;
   }
 ) {
+  await soloStaff();
   try {
     const existing = await prisma.reservation.findUnique({
       where: { id: reservationId },
@@ -512,6 +506,7 @@ export async function updateReservationDetailsAction(
 }
 
 export async function deleteReservationAction(reservationId: string) {
+  await soloStaff();
   try {
     const res = await prisma.reservation.findUnique({ where: { id: reservationId } });
     if (!res) return { success: false, error: "Prenotazione non trovata" };
@@ -554,6 +549,7 @@ export interface CustomerProfileInput {
 }
 
 export async function createOrUpdateCustomerAction(input: CustomerProfileInput) {
+  await soloStaff();
   try {
     const name = input.name?.trim();
     const telefonoInserito = input.phoneNumber?.trim();
@@ -616,6 +612,7 @@ export async function createOrUpdateCustomerAction(input: CustomerProfileInput) 
 }
 
 export async function deleteCustomerAction(id: string) {
+  await soloStaff();
   try {
     await prisma.customerProfile.delete({
       where: { id },
@@ -631,6 +628,7 @@ export async function deleteCustomerAction(id: string) {
 
 /** Registra una visita (i punti arrivano dalla spesa: il parametro e' mantenuto solo per compatibilita' e ignorato). */
 export async function incrementCustomerVisitsAction(id: string, _loyaltyDelta: number = 0) {
+  await soloStaff();
   try {
     const updated = await prisma.customerProfile.update({
       where: { id },
@@ -649,6 +647,7 @@ export async function incrementCustomerVisitsAction(id: string, _loyaltyDelta: n
 }
 
 export async function updateCustomerNotesAction(phoneNumber: string, notes: string, _loyaltyDelta: number = 0) {
+  await soloStaff();
   try {
     const updated = await prisma.customerProfile.update({
       where: { phoneNumber },
@@ -667,6 +666,7 @@ export async function updateCustomerNotesAction(phoneNumber: string, notes: stri
 
 // --- TAKEAWAY ORDER ACTIONS (Issue #9 - Vendoly Channel Manager) ---
 export async function updateTakeawayStatusAction(orderId: string, status: string) {
+  await soloStaff();
   try {
     await prisma.takeawayOrder.update({
       where: { id: orderId },
@@ -682,6 +682,7 @@ export async function updateTakeawayStatusAction(orderId: string, status: string
 
 // --- SERVICE SHIFTS ACTIONS (Issue #7) ---
 export async function updateServiceShiftAction(shiftId: string, maxGuests: number, isActive: boolean) {
+  await soloStaff();
   try {
     await prisma.serviceShift.update({
       where: { id: shiftId },
@@ -701,6 +702,7 @@ export async function updateServiceShiftAction(shiftId: string, maxGuests: numbe
 
 // --- THEME PALETTE ACTIONS (Issue #2) ---
 export async function updateThemePaletteAction(paletteId: string) {
+  await soloStaff();
   try {
     await prisma.localSetting.upsert({
       where: { key: "active_palette_id" },
@@ -718,6 +720,7 @@ export async function updateThemePaletteAction(paletteId: string) {
 
 // --- AREAS / STANZE ACTIONS ---
 export async function createAreaAction(formData: FormData) {
+  await soloStaff();
   const name = (formData.get("name") as string)?.trim();
   const description = (formData.get("description") as string)?.trim() || null;
 
@@ -756,6 +759,7 @@ export async function createAreaAction(formData: FormData) {
 }
 
 export async function updateAreaAction(areaId: string, name: string, description?: string | null) {
+  await soloStaff();
   const trimmedName = name?.trim();
   if (!trimmedName || trimmedName.length < 2) {
     return { success: false, error: "Il nome della sala deve contenere almeno 2 caratteri" };
@@ -790,6 +794,7 @@ export async function updateAreaAction(areaId: string, name: string, description
 }
 
 export async function deleteAreaAction(areaId: string) {
+  await soloStaff();
   try {
     const totalAreas = await prisma.area.count();
     if (totalAreas <= 1) {
@@ -841,6 +846,7 @@ export async function deleteAreaAction(areaId: string) {
 
 // --- MENU ACTIONS ---
 export async function createMenuItemAction(formData: FormData) {
+  await soloStaff();
   const name = (formData.get("name") as string)?.trim();
   const category = (formData.get("category") as string)?.trim() || "Primi";
   const priceRaw = parseFloat(formData.get("price") as string);
@@ -888,6 +894,7 @@ export async function createMenuItemAction(formData: FormData) {
 }
 
 export async function updateMenuItemAction(id: string, formData: FormData) {
+  await soloStaff();
   const name = (formData.get("name") as string)?.trim();
   const category = (formData.get("category") as string)?.trim() || "Primi";
   const priceRaw = parseFloat(formData.get("price") as string);
@@ -929,6 +936,7 @@ export async function updateMenuItemAction(id: string, formData: FormData) {
 }
 
 export async function toggleMenuItemTakeawayAction(id: string, isTakeaway: boolean) {
+  await soloStaff();
   try {
     await prisma.menuItem.update({
       where: { id },
@@ -947,6 +955,7 @@ export async function toggleMenuItemTakeawayAction(id: string, isTakeaway: boole
 }
 
 export async function deleteMenuItemAction(id: string) {
+  await soloStaff();
   try {
     await prisma.menuItem.delete({
       where: { id },
@@ -962,6 +971,7 @@ export async function deleteMenuItemAction(id: string) {
 }
 
 export async function toggleMenuItemAvailabilityAction(id: string, isAvailable: boolean) {
+  await soloStaff();
   try {
     await prisma.menuItem.update({
       where: { id },
@@ -978,6 +988,7 @@ export async function toggleMenuItemAvailabilityAction(id: string, isAvailable: 
 }
 
 export async function updateMenuShowImagesSettingAction(showImages: boolean) {
+  await soloStaff();
   try {
     await prisma.localSetting.upsert({
       where: { key: "menu_show_dish_images" },
@@ -1004,6 +1015,7 @@ export async function createTakeawayOrderAction(data: {
   notes?: string;
   paymentStatus?: string;
 }) {
+  await soloStaff();
   try {
     if (!data.customerName?.trim()) {
       return { success: false, error: "Nome cliente obbligatorio" };
@@ -1097,6 +1109,7 @@ export async function createTakeawayOrderAction(data: {
 }
 
 export async function updateTakeawayOrderStatusAction(id: string, rawStatus: string) {
+  await soloStaff();
   try {
     let status = rawStatus;
     if (status === "SERVITO") {
@@ -1145,6 +1158,7 @@ export async function updateTakeawayOrderStatusAction(id: string, rawStatus: str
 }
 
 export async function updateTakeawayOrderPaymentAction(id: string, paymentStatus: string) {
+  await soloStaff();
   try {
     const order = await prisma.takeawayOrder.update({
       where: { id },
@@ -1160,6 +1174,7 @@ export async function updateTakeawayOrderPaymentAction(id: string, paymentStatus
 }
 
 export async function deleteTakeawayOrderAction(id: string) {
+  await soloStaff();
   try {
     await prisma.takeawayOrder.delete({
       where: { id },
@@ -1194,6 +1209,7 @@ export async function createTableOrderAction(data: {
   items: TableOrderItemInput[];
   notes?: string;
 }) {
+  await soloStaff();
   try {
     if (!data.tableNumber?.trim()) {
       return { success: false, error: "Numero tavolo obbligatorio" };
@@ -1301,6 +1317,7 @@ export async function createTableOrderAction(data: {
 }
 
 export async function updateTableOrderStatusAction(id: string, status: string) {
+  await soloStaff();
   try {
     const validStatuses = ["IN_CODA", "IN_PREPARAZIONE", "PRONTO", "SERVITO", "ANNULLATO"];
     if (!validStatuses.includes(status)) {
@@ -1323,6 +1340,7 @@ export async function updateTableOrderStatusAction(id: string, status: string) {
 }
 
 export async function deleteTableOrderAction(id: string) {
+  await soloStaff();
   try {
     await prisma.tableOrder.delete({
       where: { id },
@@ -1343,6 +1361,7 @@ export async function settleTableBillAction(
   paymentMethod: "CONTANTI" | "CARTA" | "ALTRO" = "CARTA",
   nextTableStatus: "LIBERO" | "DA_PULIRE" = "LIBERO"
 ) {
+  await soloStaff();
   try {
     const table = await prisma.table.findUnique({ where: { id: tableId } });
     if (!table) {
@@ -1464,6 +1483,7 @@ export async function settleSingleTableOrderAction(
   orderId: string,
   paymentMethod: "CONTANTI" | "CARTA" | "ALTRO" = "CARTA"
 ) {
+  await soloStaff();
   try {
     const order = await prisma.tableOrder.update({
       where: { id: orderId },
@@ -1495,6 +1515,7 @@ export async function settleSingleTableOrderAction(
 }
 
 export async function toggleKdsSettingAction(enabled: boolean) {
+  await soloStaff();
   try {
     const { setIsKdsEnabled } = await import("@/lib/kds-setting");
     await setIsKdsEnabled(enabled);
@@ -1513,6 +1534,7 @@ export async function toggleKdsSettingAction(enabled: boolean) {
 
 // --- TAKEAWAY SETTINGS & PUBLIC ONLINE ORDERING ---
 export async function saveTakeawaySettingsAction(settings: import("@/lib/takeaway-rules").TakeawaySettings) {
+  await soloStaff();
   try {
     const { saveTakeawaySettings } = await import("@/lib/takeaway-server");
     await saveTakeawaySettings(settings);
@@ -1530,6 +1552,7 @@ export async function saveTakeawaySettingsAction(settings: import("@/lib/takeawa
 }
 
 export async function toggleTakeawayEnabledAction(enabled: boolean) {
+  await soloStaff();
   try {
     const { saveTakeawaySettings } = await import("@/lib/takeaway-server");
     await saveTakeawaySettings({ enabled });
@@ -1779,6 +1802,7 @@ export interface StaffMemberInput {
 }
 
 export async function createOrUpdateStaffMemberAction(input: StaffMemberInput) {
+  await soloStaff();
   try {
     if (!input.name || input.name.trim().length === 0) {
       return { success: false, error: "Il nome del membro dello staff è obbligatorio" };
@@ -1830,6 +1854,7 @@ export async function createOrUpdateStaffMemberAction(input: StaffMemberInput) {
 }
 
 export async function toggleStaffActiveAction(id: string, isActive: boolean) {
+  await soloStaff();
   try {
     const updated = await prisma.staffMember.update({
       where: { id },
@@ -1843,6 +1868,7 @@ export async function toggleStaffActiveAction(id: string, isActive: boolean) {
 }
 
 export async function deleteStaffMemberAction(id: string) {
+  await soloStaff();
   try {
     await prisma.staffMember.delete({
       where: { id },
@@ -1854,30 +1880,6 @@ export async function deleteStaffMemberAction(id: string) {
   }
 }
 
-export async function verifyStaffPinAction(pin: string) {
-  try {
-    if (!pin || pin.trim().length === 0) {
-      return { success: false, error: "PIN non valido" };
-    }
-    const member = await prisma.staffMember.findFirst({
-      where: { pin: pin.trim(), isActive: true },
-    });
-    if (!member) {
-      return { success: false, error: "Nessun membro staff attivo corrispondente al PIN inserito" };
-    }
-    return {
-      success: true,
-      staff: {
-        id: member.id,
-        name: member.name,
-        role: member.role,
-        color: member.color,
-      },
-    };
-  } catch (error: any) {
-    return { success: false, error: error.message || "Errore verifica PIN" };
-  }
-}
 
 
 // ─────────────────────────────────────────────────────────────
@@ -1894,6 +1896,7 @@ import {
 import { sendEscPosToNetworkPrinter } from "@/lib/escpos-network.server";
 
 export async function getPrinterConfigAction(): Promise<PrinterConfig> {
+  await soloStaff();
   try {
     const rawSetting = await prisma.localSetting.findUnique({
       where: { key: "thermal_printer_config" },
@@ -1906,6 +1909,7 @@ export async function getPrinterConfigAction(): Promise<PrinterConfig> {
 }
 
 export async function savePrinterConfigAction(config: PrinterConfig) {
+  await soloStaff();
   try {
     await prisma.localSetting.upsert({
       where: { key: "thermal_printer_config" },
@@ -1925,6 +1929,7 @@ export async function savePrinterConfigAction(config: PrinterConfig) {
 }
 
 export async function testPrintEscPosAction(overrideConfig?: Partial<PrinterConfig>): Promise<{ success: boolean; message?: string; error?: string }> {
+  await soloStaff();
   try {
     const currentConfig = await getPrinterConfigAction();
     const config = { ...currentConfig, ...overrideConfig };
@@ -1960,6 +1965,7 @@ export async function testPrintEscPosAction(overrideConfig?: Partial<PrinterConf
 }
 
 export async function printTableOrderEscPosAction(tableOrderId: string) {
+  await soloStaff();
   try {
     const [order, config, tenantConfig] = await Promise.all([
       prisma.tableOrder.findUnique({ where: { id: tableOrderId } }),
@@ -2013,6 +2019,7 @@ export async function printTableOrderEscPosAction(tableOrderId: string) {
 }
 
 export async function printTakeawayOrderEscPosAction(takeawayOrderId: string) {
+  await soloStaff();
   try {
     const [order, config, tenantConfig] = await Promise.all([
       prisma.takeawayOrder.findUnique({ where: { id: takeawayOrderId } }),
