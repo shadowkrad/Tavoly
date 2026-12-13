@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { isStaffAuthenticated } from "@/lib/auth";
 import React from "react";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
@@ -9,6 +11,8 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function CucinaDashboardPage() {
+  // il controllo va fatto anche qui: quello del layout da solo non ferma la lettura dei dati
+  if (!(await isStaffAuthenticated())) redirect("/login");
   const { getIsKdsEnabled } = await import("@/lib/kds-setting");
   const [isKdsEnabled, restaurantSetting] = await Promise.all([
     getIsKdsEnabled(),
