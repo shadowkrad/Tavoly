@@ -31,6 +31,8 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [richiediCodice, setRichiediCodice] = useState(false);
+  const [codice, setCodice] = useState("");
 
   // PIN Collaboratori Sala
   const [pin, setPin] = useState("");
@@ -168,6 +170,7 @@ export default function LoginPage() {
         }
         payload.email = email.trim();
         payload.password = password;
+        if (richiediCodice) payload.codice = codice.trim();
       } else {
         if (!pin.trim() || pin.length < 4) {
           setErrorMsg("Inserisci un PIN valido di almeno 4 cifre.");
@@ -191,9 +194,25 @@ export default function LoginPage() {
           setErrorMsg(data.error || "Troppi tentativi falliti. Accesso temporaneamente sospeso.");
         } else {
           setErrorMsg(data.error || "Credenziali non valide o errate.");
+          if (data.mfaRequired) setCodice("");
           if (activeTab === "keypad") setPin("");
         }
         setLoading(false);
+        return;
+      }
+
+      if (data.mfaRequired) {
+        setRichiediCodice(true);
+        setLoading(false);
+        return;
+      }
+      if (data.passkeyRequired) {
+        setLoading(false);
+        await handleBiometricLogin();
+        return;
+      }
+      if (data.daConfigurare) {
+        window.location.href = "/configura-sicurezza";
         return;
       }
 
@@ -399,6 +418,20 @@ export default function LoginPage() {
                   </button>
                 </div>
               </div>
+
+              {richiediCodice && (
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Codice dell&apos;app (o di recupero)</label>
+                  <input
+                    autoFocus
+                    autoComplete="one-time-code"
+                    value={codice}
+                    onChange={(e) => setCodice(e.target.value)}
+                    placeholder="123456"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-center text-lg font-bold tracking-widest text-slate-900 focus:outline-none focus:border-orange-500"
+                  />
+                </div>
+              )}
 
               <button
                 type="submit"

@@ -2,6 +2,12 @@
 
 ## Novità della Versione 1.3.0 (Minor) — in sviluppo
 
+### 🔐 Secondo fattore obbligatorio per il titolare
+- Dopo email e password serve anche il codice di un'app (o un codice di recupero) oppure la passkey del dispositivo (impronta, volto o PIN del telefono).
+- Chi non l'ha ancora viene portato a configurarlo al primo accesso; fino ad allora il gestionale resta chiuso.
+- L'ultimo secondo fattore non si può togliere. Chi era collegato deve rientrare una volta.
+- Interruttore di emergenza: `SECONDO_FATTORE_OBBLIGATORIO=false` nel file `.env` del gestionale.
+
 ### 🧹 Interfaccia più pulita
 - Tolti i piccoli badge con il numero di versione ("Novità v1.x") dalle schermate dei gestionali.
 

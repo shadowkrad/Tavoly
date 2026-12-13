@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isStaffAuthenticated, verifyStaffPasswordOrPin } from "@/lib/auth";
+import { isStaffAuthenticated, puoConfigurareSicurezza, verifyStaffPasswordOrPin } from "@/lib/auth";
+import { secondoFattoreObbligatorio, statoSecondoFattore } from "@/lib/secondo-fattore";
 import { prisma } from "@/lib/prisma";
 import qrcode from "qrcode";
 import {
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    const isAuthed = await isStaffAuthenticated();
+    const isAuthed = await puoConfigurareSicurezza();
     if (!isAuthed) {
       return NextResponse.json({ error: "Non autorizzato" }, { status: 401 });
     }
@@ -52,7 +53,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const isAuthed = await isStaffAuthenticated();
+    const isAuthed = await puoConfigurareSicurezza();
     if (!isAuthed) {
       return NextResponse.json({ error: "Non autorizzato" }, { status: 401 });
     }
@@ -94,6 +95,11 @@ export async function POST(req: NextRequest) {
 
     // ── DISATTIVAZIONE MFA ──
     if (action === "DISABLE") {
+      // La disattivazione richiede l'accesso completo, e non può lasciare il titolare senza secondo fattore
+      if (!(await isStaffAuthenticated())) return NextResponse.json({ error: "Non autorizzato" }, { status: 401 });
+      if (secondoFattoreObbligatorio() && !(await statoSecondoFattore()).passkey) {
+        return NextResponse.json({ error: "Il secondo fattore è obbligatorio: registra prima una passkey su un dispositivo." }, { status: 409 });
+      }
       const { password } = body;
       if (!password) {
         return NextResponse.json({ error: "Password richiesta per confermare la disattivazione" }, { status: 400 });
