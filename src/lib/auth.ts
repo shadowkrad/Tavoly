@@ -11,6 +11,8 @@ export const CONFIG_COOKIE_NAME = "tavoly_config_session";
  * In produzione sui VPS (es. domini cliente o tavoly.taaaac.eu), restituisce sempre false.
  */
 export function isDemoEnvironment(host?: string | null): boolean {
+  // sui server dei clienti IS_DEMO=false: nessun nome di sito può attivare la modalità demo
+  if (process.env.IS_DEMO === "false") return false;
   if (process.env.IS_DEMO === "true" || process.env.NEXT_PUBLIC_IS_DEMO === "true") {
     return true;
   }
