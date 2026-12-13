@@ -83,7 +83,7 @@ async function consumeChallenge(challenge: string, type: "registration" | "authe
 export async function getDeviceRegistrationOptions(req: NextRequest) {
   const isAuth = await puoConfigurareSicurezza();
   if (!isAuth) {
-    return { ok: false, error: "Accesso non autorizzato. Effettua prima l'accesso con PIN Staff.", status: 401 };
+    return { ok: false, error: "Accesso non autorizzato. Effettua prima l'accesso come titolare.", status: 401 };
   }
 
   const existingDevices = await prisma.registeredDevice.findMany({
@@ -258,7 +258,7 @@ export async function getDeviceLoginOptions(req: NextRequest) {
   if (activeDevices.length === 0) {
     return {
       ok: false,
-      error: "Nessun dispositivo autorizzato trovato. Accedi prima con il PIN Staff principale per configurarne uno.",
+      error: "Nessun dispositivo autorizzato trovato. Accedi prima con le tue credenziali per configurarne uno.",
       status: 404,
     };
   }
@@ -297,7 +297,7 @@ export async function verifyDeviceLoginAndAuthenticate(req: NextRequest, body: {
   if (!device) {
     return {
       ok: false,
-      error: "Dispositivo non riconosciuto. Accedi prima con PIN Staff.",
+      error: "Dispositivo non riconosciuto. Accedi prima con le tue credenziali.",
       status: 401,
     };
   }
@@ -305,7 +305,7 @@ export async function verifyDeviceLoginAndAuthenticate(req: NextRequest, body: {
   if (device.status !== "ACTIVE") {
     return {
       ok: false,
-      error: "Questo dispositivo è stato SCOLLEGATO dall'amministratore. Effettua l'accesso principale con PIN Staff.",
+      error: "Questo dispositivo è stato SCOLLEGATO dall'amministratore. Accedi con le tue credenziali.",
       status: 403,
     };
   }

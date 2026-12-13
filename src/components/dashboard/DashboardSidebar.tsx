@@ -1,5 +1,6 @@
 "use client";
 
+import { logoutStaffAction } from "@/app/actions";
 import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -98,9 +99,13 @@ const addonNavLinks = [
 
 interface DashboardSidebarProps {
   kdsEnabled?: boolean;
+  collaboratore?: boolean;
 }
 
-export default function DashboardSidebar({ kdsEnabled = false }: DashboardSidebarProps) {
+// pagine del lavoro di tutti i giorni, le sole che un collaboratore può aprire
+const PER_COLLABORATORI = ["/dashboard", "/dashboard/prenotazioni", "/dashboard/asporto", "/dashboard/cucina"];
+
+export default function DashboardSidebar({ kdsEnabled = false, collaboratore = false }: DashboardSidebarProps) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const { isAddonActive, config } = useTenantConfig();
@@ -108,12 +113,16 @@ export default function DashboardSidebar({ kdsEnabled = false }: DashboardSideba
   const activeAddons = addonNavLinks.filter((item) => isAddonActive(item.addonId));
 
   const navGroups = useMemo<NavGroup[]>(() => {
-    return baseNavGroups.map((g) =>
+    const gruppi = baseNavGroups.map((g) =>
       g.id === "cucina" && kdsEnabled
         ? { ...g, items: [...g.items, { href: "/dashboard/cucina", label: "Monitor cucina", icon: ChefHat }] }
         : g
     );
-  }, [kdsEnabled]);
+    if (!collaboratore) return gruppi;
+    return gruppi
+      .map((g) => ({ ...g, items: g.items.filter((v) => PER_COLLABORATORI.includes(v.href)) }))
+      .filter((g) => g.items.length > 0);
+  }, [kdsEnabled, collaboratore]);
 
   const isActive = (href: string) => {
     if (href === "/dashboard") return pathname === "/dashboard";
@@ -227,6 +236,7 @@ export default function DashboardSidebar({ kdsEnabled = false }: DashboardSideba
             );
           })}
 
+          {!collaboratore && (
           <Link
             href={clientiLink.href}
             onClick={() => setMobileOpen(false)}
@@ -237,9 +247,10 @@ export default function DashboardSidebar({ kdsEnabled = false }: DashboardSideba
             <Users className="w-4 h-4 shrink-0" />
             {clientiLink.label}
           </Link>
+          )}
 
           {/* Add-ons Section */}
-          {activeAddons.length > 0 && (
+          {!collaboratore && activeAddons.length > 0 && (
             <div className="pt-4 pb-1">
               <p className="text-xs font-semibold text-emerald-300 px-3 pb-1">Moduli attivi</p>
               <div className="space-y-0.5">
@@ -264,6 +275,7 @@ export default function DashboardSidebar({ kdsEnabled = false }: DashboardSideba
             </div>
           )}
 
+          {!collaboratore && (
           <div className="pt-4 pb-1">
             <Link
               href="/dashboard/impostazioni"
@@ -276,11 +288,24 @@ export default function DashboardSidebar({ kdsEnabled = false }: DashboardSideba
               <span>Impostazioni</span>
             </Link>
           </div>
+          )}
         </nav>
 
         {/* Bottom Bar: Link Vetrina & Info */}
         <div className="p-3 border-t border-emerald-800/80 bg-emerald-900/60 space-y-2">
           <SidebarPwaInstall onAction={() => setMobileOpen(false)} />
+          {collaboratore && (
+            <button
+              type="button"
+              onClick={async () => {
+                await logoutStaffAction();
+                window.location.href = "/login";
+              }}
+              className="w-full px-3 py-2 rounded-xl bg-emerald-900/90 text-emerald-200 hover:text-white text-xs font-semibold transition border border-emerald-800 cursor-pointer"
+            >
+              Esci dal mio accesso
+            </button>
+          )}
           <Link
             href="/"
             target="_blank"

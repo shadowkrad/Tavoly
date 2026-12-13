@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import EmailSettingsCard from "@/components/dashboard/EmailSettingsCard";
 import RegisteredDevicesCard from "@/components/dashboard/RegisteredDevicesCard";
+import CollaboratoriCard from "@/components/dashboard/CollaboratoriCard";
 import ThermalPrinterSettingsCard from "@/components/dashboard/ThermalPrinterSettingsCard";
 import { toggleKdsSettingAction } from "@/app/actions";
 import { TakeawaySettings, DEFAULT_TAKEAWAY_SETTINGS } from "@/lib/takeaway-rules";
@@ -1513,6 +1514,7 @@ export default function TavolyImpostazioniPage() {
       {inGruppo("dispositivi") && titoloSezione("dispositivi")}
       {inGruppo("dispositivi") && (
         <div className="space-y-4">
+          <CollaboratoriCard />
           <RegisteredDevicesCard />
         </div>
       )}

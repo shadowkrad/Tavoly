@@ -7,6 +7,7 @@ import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
 import MaintenanceBanner from "@/components/dashboard/MaintenanceBanner";
 import { isStaffAuthenticated, getMaintenanceSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { collaboratoreCorrente } from "@/lib/collaboratori";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -21,9 +22,13 @@ export default async function DashboardLayout({
   const tenantDomain = resolveTenantDomain(host);
   const tenantConfig = await fetchTenantConfig(tenantDomain);
 
-  const isAuth = await isStaffAuthenticated();
-  if (!isAuth) {
+  const titolare = await isStaffAuthenticated();
+  const collaboratore = titolare ? null : await collaboratoreCorrente();
+  if (!titolare && !collaboratore) {
     redirect("/login");
+  }
+  if (collaboratore?.ruolo === "CUCINA") {
+    redirect("/cucina");
   }
 
   const { getIsKdsEnabled } = await import("@/lib/kds-setting");
@@ -65,7 +70,7 @@ export default async function DashboardLayout({
         )}
         <div className="flex-1 flex flex-col md:flex-row">
           {/* Sidebar unificata */}
-          <DashboardSidebar kdsEnabled={isKdsEnabled} />
+          <DashboardSidebar kdsEnabled={isKdsEnabled} collaboratore={!titolare} />
 
           {/* Contenuto Principale con margine sinistro su desktop */}
           <div className="flex-1 flex flex-col min-w-0 md:pl-64">

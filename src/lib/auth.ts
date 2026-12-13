@@ -87,6 +87,7 @@ export async function clearStaffSession(): Promise<void> {
   cookieStore.delete(CONFIG_COOKIE_NAME);
   cookieStore.delete(STAFF_COOKIE_NAME);
   cookieStore.delete(MAINTENANCE_COOKIE_NAME);
+  cookieStore.delete("tavoly_collab_session");
 }
 
 /**

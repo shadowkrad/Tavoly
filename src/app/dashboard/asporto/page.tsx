@@ -1,5 +1,5 @@
+import { puoOperare } from "@/lib/accesso";
 import { redirect } from "next/navigation";
-import { isStaffAuthenticated } from "@/lib/auth";
 import React from "react";
 import { prisma } from "@/lib/prisma";
 import { getTenantConfig } from "@/lib/taaaac-core";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default async function TavolyAsportoPage() {
   // il controllo va fatto anche qui: quello del layout da solo non ferma la lettura dei dati
-  if (!(await isStaffAuthenticated())) redirect("/login");
+  if (!(await puoOperare())) redirect("/login");
   const { getTakeawaySettings } = await import("@/lib/takeaway-server");
   const [tenantConfig, rawOrders, rawMenuItems, rawCustomers, takeawaySettings] = await Promise.all([
     getTenantConfig(),

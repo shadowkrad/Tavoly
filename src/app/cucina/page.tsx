@@ -1,7 +1,7 @@
+import { puoCucina } from "@/lib/accesso";
 import React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { isStaffAuthenticated } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { KitchenDisplayView } from "@/components/dashboard/KitchenDisplayView";
 import { toggleKdsSettingAction } from "@/app/actions";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function StandaloneCucinaPage() {
-  if (!(await isStaffAuthenticated())) redirect("/login");
+  if (!(await puoCucina())) redirect("/login");
   const { getIsKdsEnabled } = await import("@/lib/kds-setting");
   const [isKdsEnabled, restaurantSetting] = await Promise.all([
     getIsKdsEnabled(),

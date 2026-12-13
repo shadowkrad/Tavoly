@@ -132,45 +132,9 @@ export async function POST(req: NextRequest) {
         );
       }
     }
-    // ── MODALITÀ B: ACCESSO COLLABORATORE SALA CON PIN RAPIDO ──
-    else if (body.pin) {
-      const cleanPin = String(body.pin).trim();
-
-      // Cerca collaboratore attivo con questo PIN nel database locale del ristorante
-      const staffMember = await prisma.staffMember.findFirst({
-        where: {
-          pin: cleanPin,
-          isActive: true,
-        },
-      });
-
-      const masterPin = process.env.INITIAL_ADMIN_PIN || process.env.ADMIN_PIN || process.env.STAFF_PIN;
-
-      if (staffMember) {
-        authSuccess = true;
-        authRole = staffMember.role || "CAMERIERE";
-        operatorName = staffMember.name;
-      } else if (masterPin && cleanPin === masterPin.trim()) {
-        authSuccess = true;
-        authRole = "ADMIN";
-        operatorName = "Postazione Sala";
-      } else {
-        const fail = recordFailedAttempt(ip, "admin");
-        await logAccessAttempt({
-          esito: "FAILED_PASSWORD",
-          ip,
-          userAgent,
-          dettaglio: "PIN collaboratore non riconosciuto",
-        });
-        return NextResponse.json(
-          { error: "PIN non valido o collaboratore non attivo.", locked: fail.locked },
-          { status: 401 }
-        );
-      }
-    }
     else {
       return NextResponse.json(
-        { error: "Inserisci email e password per il titolare, oppure il PIN collaboratore." },
+        { error: "Inserisci email e password." },
         { status: 400 }
       );
     }

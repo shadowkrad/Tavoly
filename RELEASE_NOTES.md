@@ -2,6 +2,12 @@
 
 ## Novità della Versione 1.3.0 (Minor) — in sviluppo
 
+### 👥 Accessi personali dei collaboratori, al posto del PIN
+- In Impostazioni → Dispositivi il titolare aggiunge la persona e le manda un link: vale 48 ore e una volta sola.
+- Ognuno sceglie la propria password. Il titolare può scollegare, rifare il link o eliminare: l'effetto è immediato.
+- Il collaboratore vede sala, prenotazioni, asporto e cucina; il profilo "solo monitor cucina" vede la cucina. Il resto resta al titolare.
+- Il PIN condiviso non fa più entrare.
+
 ### 🔐 Secondo fattore obbligatorio per il titolare
 - Dopo email e password serve anche il codice di un'app (o un codice di recupero) oppure la passkey del dispositivo (impronta, volto o PIN del telefono).
 - Chi non l'ha ancora viene portato a configurarlo al primo accesso; fino ad allora il gestionale resta chiuso.
