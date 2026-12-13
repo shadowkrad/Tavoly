@@ -13,6 +13,11 @@
 - Lo schermo si protegge con il PIN o l'impronta del dispositivo, chiesti una volta al giorno.
 - Lo schermo vede e fa avanzare le comande, anche d'asporto; non incassa, non annulla e non apre il gestionale. Il titolare lo scollega quando vuole.
 
+### 🎁 Carta fedeltà richiesta dal sito
+- Nel piè di pagina del sito (quando la raccolta punti è accesa) il cliente può richiedere la sua tessera: arriva per email, con le istruzioni per tenerla sul telefono.
+- I clienti nuovi la attivano confermando dall'email. Se il telefono è già di un'altra tessera, a video compare l'invito a rivolgersi al negozio.
+- Dalla scheda cliente il titolare può rigenerare il link: il vecchio smette di funzionare.
+
 ### 🔐 Secondo fattore obbligatorio per il titolare
 - Dopo email e password serve anche il codice di un'app (o un codice di recupero) oppure la passkey del dispositivo (impronta, volto o PIN del telefono).
 - Chi non l'ha ancora viene portato a configurarlo al primo accesso; fino ad allora il gestionale resta chiuso.

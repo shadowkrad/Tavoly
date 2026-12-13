@@ -170,8 +170,21 @@ export default function ClienteFedeltaPanel({
     };
   }, [clienteId, tokenTessera, telefono, nomeCliente]);
 
-  const linkRelativo = tokenTessera ? `/tessera/${tokenTessera}` : "";
-  const linkCompleto = tokenTessera ? `${origin}${linkRelativo}` : "";
+  // link appena rigenerato dal titolare: vale subito, senza ricaricare la pagina
+  const [rigenerato, setRigenerato] = useState<{ id: string; token: string } | null>(null);
+  const [avvisoLink, setAvvisoLink] = useState("");
+  const token = rigenerato?.id === clienteId ? rigenerato.token : tokenTessera;
+  const linkRelativo = token ? `/tessera/${token}` : "";
+  const linkCompleto = token ? `${origin}${linkRelativo}` : "";
+
+  const rigeneraLink = async () => {
+    if (!window.confirm(`Creare un nuovo link per ${nomeCliente}? Quello vecchio smetterà di funzionare.`)) return;
+    const r = await fetch("/api/tessera/rigenera", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: clienteId }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return setAvvisoLink(d.error || "Operazione non riuscita");
+    setRigenerato({ id: clienteId, token: d.token });
+    setAvvisoLink(d.inviata ? "Nuovo link creato e inviato per email al cliente." : "Nuovo link creato: mandalo al cliente, l'email non è partita.");
+  };
 
   const oggettoDefault = useMemo(
     () => `La tua Tessera Punti digitale — ${(nomeAttivita || "").trim() || "Fedeltà"}`,
@@ -359,7 +372,7 @@ export default function ClienteFedeltaPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          {tokenTessera && (
+          {token && (
             <>
               <a
                 href={linkRelativo}
@@ -386,6 +399,17 @@ export default function ClienteFedeltaPanel({
                 {copiatoLink ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                 {copiatoLink ? "Link copiato" : "Copia link"}
               </button>
+              <button
+                type="button"
+                onClick={rigeneraLink}
+                title="Il link vecchio smette di funzionare"
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border font-semibold transition cursor-pointer ${
+                  dark ? "border-slate-700 text-slate-300 hover:bg-slate-800" : "border-gray-200 text-gray-700 hover:bg-gray-50"
+                }`}
+              >
+                Rigenera link
+              </button>
+              {avvisoLink && <span className="w-full font-semibold">{avvisoLink}</span>}
             </>
           )}
           <Link
