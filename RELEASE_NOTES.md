@@ -18,6 +18,10 @@
 - I clienti nuovi la attivano confermando dall'email. Se il telefono è già di un'altra tessera, a video compare l'invito a rivolgersi al negozio.
 - Dalla scheda cliente il titolare può rigenerare il link: il vecchio smette di funzionare.
 
+### 🛡️ Controllo di sicurezza prima del rilascio
+- Chi usa il sito senza accesso non può più cambiare i dati di un cliente già registrato, né vedere informazioni riservate.
+- Il testo scritto dai visitatori non può più inserire collegamenti o codice nelle email inviate dall'attività.
+
 ### 📷 Lettore QR in cassa
 - La tessera del cliente mostra un codice QR: il titolare lo inquadra da "Scansiona QR" e apre subito la scheda punti.
 - Lo stesso tasto nella sezione Buoni legge il QR dei buoni.
