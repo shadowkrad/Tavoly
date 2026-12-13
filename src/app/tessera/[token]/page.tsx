@@ -7,6 +7,8 @@ import { leggiRegole } from "@/lib/fidelity";
 import { format } from "date-fns";
 import { it } from "date-fns/locale";
 import AggiungiAllaHome from "./AggiungiAllaHome";
+import QRCode from "qrcode";
+import { codiceQrTessera } from "@/lib/qr-tessera";
 
 export const dynamic = "force-dynamic";
 
@@ -62,6 +64,8 @@ export default async function TesseraPage({ params }: { params: Promise<{ token:
     ? Math.max(4, Math.min(100, Math.round(((cliente.loyaltyPoints - base) / (prossimo.pointsRequired - base)) * 100)))
     : 100;
 
+  const qrCassa = await QRCode.toDataURL(await codiceQrTessera(cliente.id, token), { margin: 1, width: 360 });
+
   return (
     <main className="min-h-screen bg-gray-50 py-6 px-4">
       <div className="max-w-md mx-auto space-y-4">
@@ -97,6 +101,13 @@ export default async function TesseraPage({ params }: { params: Promise<{ token:
             <div className="mt-4 text-xs opacity-95">Hai raggiunto tutti i premi: chiedi in cassa!</div>
           ) : null}
         </div>
+
+        <section className="bg-white rounded-2xl border border-gray-100 p-5 shadow-xs text-center">
+          <h2 className="text-sm font-bold text-gray-900">Il tuo codice per la cassa</h2>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={qrCassa} alt="Codice QR della tessera" className="w-48 h-48 mx-auto my-2" />
+          <p className="text-[11px] text-gray-400">Mostralo al negozio per i punti e i premi. Se non viene letto, riapri la tessera.</p>
+        </section>
 
         <AggiungiAllaHome accento={accento} nome={imp?.brandName || "questa attività"} />
 

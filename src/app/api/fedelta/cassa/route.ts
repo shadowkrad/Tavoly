@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { clienteDaQr } from "@/lib/qr-tessera";
 import { prisma, ensureDatabase } from "@/lib/prisma";
 import { isStaffAuthenticated } from "@/lib/auth";
 import { z } from "zod";
@@ -9,6 +10,12 @@ import { leggiRegole, puntiPerImporto, accreditaPunti, riscattaPremio, rettifica
 async function trovaClienti(q: string) {
   const testo = q.trim();
   if (!testo) return [];
+
+  // codice della tessera letto con la fotocamera
+  if (testo.startsWith("TQR.")) {
+    const id = await clienteDaQr(testo);
+    return id ? prisma.customerProfile.findMany({ where: { id } }) : [];
+  }
 
   const daLink = testo.includes("/tessera/") ? testo.split("/tessera/")[1].split(/[?#/]/)[0] : testo;
   const perToken = await prisma.customerProfile.findUnique({ where: { loyaltyToken: daLink } });

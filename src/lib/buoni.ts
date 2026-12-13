@@ -253,10 +253,13 @@ export async function usaBuono(
     if (!b) throw new Error("Buono non trovato");
     const esito = calcolaUso(b, opz);
     const importoMov = b.tipoValore === "IMPORTO" ? (b.usoParziale ? esito.sconto : b.saldoResiduo) : esito.sconto;
-    const aggiornato = await tx.giftCard.update({
-      where: { id: b.id },
+    // scrive solo se nessun altro ha usato il buono nel frattempo
+    const preso = await tx.giftCard.updateMany({
+      where: { id: b.id, saldoResiduo: b.saldoResiduo, stato: b.stato },
       data: { saldoResiduo: esito.nuovoSaldo, stato: esito.conclude ? "RISCATTATA" : "ATTIVA" },
     });
+    if (preso.count !== 1) throw new Error("Questo buono è appena stato usato: controllalo di nuovo");
+    const aggiornato = await tx.giftCard.findUniqueOrThrow({ where: { id: b.id } });
     const movimento = await tx.movimentoGiftCard.create({
       data: {
         giftCardId: b.id,

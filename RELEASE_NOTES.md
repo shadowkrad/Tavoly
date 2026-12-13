@@ -18,6 +18,11 @@
 - I clienti nuovi la attivano confermando dall'email. Se il telefono è già di un'altra tessera, a video compare l'invito a rivolgersi al negozio.
 - Dalla scheda cliente il titolare può rigenerare il link: il vecchio smette di funzionare.
 
+### 📷 Lettore QR in cassa
+- La tessera del cliente mostra un codice QR: il titolare lo inquadra da "Scansiona QR" e apre subito la scheda punti.
+- Lo stesso tasto nella sezione Buoni legge il QR dei buoni.
+- Il codice della tessera non è il suo link privato, si rinnova a ogni apertura e non vale più se il link viene rigenerato.
+
 ### 🔐 Secondo fattore obbligatorio per il titolare
 - Dopo email e password serve anche il codice di un'app (o un codice di recupero) oppure la passkey del dispositivo (impronta, volto o PIN del telefono).
 - Chi non l'ha ancora viene portato a configurarlo al primo accesso; fino ad allora il gestionale resta chiuso.

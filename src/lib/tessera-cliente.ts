@@ -28,3 +28,7 @@ export async function nomeAttivita(): Promise<string> {
 export async function inviaEmail(to: string, subject: string, html: string, senderName: string): Promise<boolean> {
   return (await sendNotificationMail({ to, subject, html, senderName })).success;
 }
+
+export async function leggiToken(id: string): Promise<string | null> {
+  return (await prisma.customerProfile.findUnique({ where: { id }, select: { loyaltyToken: true } }))?.loyaltyToken ?? null;
+}

@@ -1,4 +1,5 @@
 "use client";
+import LettoreQr from "@/components/dashboard/LettoreQr";
 
 import { useState, useEffect, useCallback } from "react";
 import { format } from "date-fns";
@@ -298,16 +299,16 @@ export default function BuoniPage() {
     }
   };
 
-  const verifica = async (e?: React.FormEvent) => {
+  const verifica = async (e?: React.FormEvent, valore = codice) => {
     e?.preventDefault();
-    if (!codice.trim()) return;
+    if (!valore.trim()) return;
     setCassaLoading(true);
     setAnteprima(null);
     try {
       const res = await fetch("/api/gift-cards/riscatto", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ codice, importoSpesa: spesa ? parseFloat(spesa) : null, soloAnteprima: true }),
+        body: JSON.stringify({ codice: valore, importoSpesa: spesa ? parseFloat(spesa) : null, soloAnteprima: true }),
       });
       const d = await res.json();
       if (!res.ok) mostra(d.error || "Buono non trovato", "error");
@@ -616,6 +617,14 @@ export default function BuoniPage() {
               {cassaLoading && !anteprima ? "Controllo…" : "Verifica"}
             </button>
           </form>
+          <LettoreQr
+            onCodice={(c) => {
+              if (c.startsWith("TQR.") || c.includes("/tessera/")) return mostra("Questa è una tessera punti: usala nella cassa fedeltà.", "error");
+              setCodice(c);
+              setAnteprima(null);
+              verifica(undefined, c);
+            }}
+          />
 
           {anteprima && (
             <div className="rounded-xl border border-slate-200 p-4 space-y-3">
