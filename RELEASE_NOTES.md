@@ -38,6 +38,13 @@
 
 ---
 
+## 🛡️ Versione 1.2.5 (correzione di sicurezza)
+- Dal sito, una prenotazione o un ordine non possono più cambiare nome, email o note di un cliente già registrato.
+- L'ordine d'asporto dal sito non assegna più punti da solo: i punti arrivano dalla spesa.
+- Il testo scritto dai visitatori non può più inserire collegamenti nelle email inviate dal locale.
+
+---
+
 ## Novità della Versione 1.2.4 (Patch)
 
 ### 🔒 Sicurezza: pagine del gestionale
