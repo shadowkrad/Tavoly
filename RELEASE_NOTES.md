@@ -1,6 +1,12 @@
 # 🚀 Tavoly — Release Notes
 
-## Novità della Versione 1.3.0 (Minor) — in sviluppo
+## Novità della Versione 1.3.0 (Minor)
+
+### 📱 Telefono perso e recupero dell'accesso
+- Dal portale Taaaac il titolare vede dispositivi e collaboratori e li scollega: l'effetto è immediato.
+- Un dispositivo scollegato non resta dentro.
+- Il pulsante che scollega tutti i dispositivi ora chiude davvero le altre sessioni del titolare.
+- Se il titolare perde tutti i dispositivi, l'assistenza Taaaac può ripristinare l'accesso dopo aver verificato l'identità; il titolare riceve un avviso via email.
 
 ### 👥 Accessi personali dei collaboratori, al posto del PIN
 - In Impostazioni → Dispositivi il titolare aggiunge la persona e le manda un link: vale 48 ore e una volta sola.
