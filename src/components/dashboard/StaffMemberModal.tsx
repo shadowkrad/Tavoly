@@ -7,7 +7,6 @@ import {
   Phone,
   Mail,
   Shield,
-  KeyRound,
   MapPin,
   Clock,
   Sparkles,
@@ -80,7 +79,6 @@ export function StaffMemberModal({
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [color, setColor] = useState("#10b981");
-  const [pin, setPin] = useState("");
   const [selectedAreas, setSelectedAreas] = useState<string[]>([]);
   const [shifts, setShifts] = useState<{ pranzo: boolean; cena: boolean }>({
     pranzo: true,
@@ -97,7 +95,6 @@ export function StaffMemberModal({
       setPhone(staffMember.phone || "");
       setEmail(staffMember.email || "");
       setColor(staffMember.color || "#10b981");
-      setPin(staffMember.pin || "");
       setIsActive(staffMember.isActive !== false);
       setNotes(staffMember.notes || "");
 
@@ -134,7 +131,6 @@ export function StaffMemberModal({
       setPhone("");
       setEmail("");
       setColor("#10b981");
-      setPin("");
       setSelectedAreas(areas.map((a) => a.id)); // default: tutte le sale
       setShifts({ pranzo: true, cena: true });
       setIsActive(true);
@@ -151,22 +147,12 @@ export function StaffMemberModal({
     );
   };
 
-  const handleGeneratePin = () => {
-    const randomPin = Math.floor(1000 + Math.random() * 9000).toString();
-    setPin(randomPin);
-  };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
     if (!name.trim()) {
       setError("Inserisci il nome e cognome del collaboratore");
-      return;
-    }
-
-    if (pin.trim() && !/^\d{4}$/.test(pin.trim())) {
-      setError("Il PIN di accesso rapido deve essere esattamente di 4 cifre numeriche (es. 1234)");
       return;
     }
 
@@ -181,7 +167,7 @@ export function StaffMemberModal({
       phone: phone.trim() || null,
       email: email.trim() || null,
       color,
-      pin: pin.trim() || null,
+      pin: null,
       assignedAreas: selectedAreas,
       serviceShifts: activeShifts,
       isActive,
@@ -216,7 +202,7 @@ export function StaffMemberModal({
                 {staffMember ? "Modifica Membro Staff" : "Nuovo Operatore / Cameriere"}
               </h3>
               <p className="text-xs text-slate-500">
-                Configurazione anagrafica, sale assegnate e PIN palmare rapido
+                Anagrafica e sale assegnate. L'accesso al gestionale si crea in Impostazioni
               </p>
             </div>
           </div>
@@ -310,35 +296,8 @@ export function StaffMemberModal({
             </div>
           </div>
 
-          {/* PIN Palmare Rapido & Colore Avatar */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-50/80 border border-slate-200/70">
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                  <KeyRound className="w-3.5 h-3.5 text-indigo-600" />
-                  PIN Accesso Rapido (4 Cifre)
-                </label>
-                <button
-                  type="button"
-                  onClick={handleGeneratePin}
-                  className="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer"
-                >
-                  Genera Automatico
-                </button>
-              </div>
-              <input
-                type="text"
-                maxLength={4}
-                value={pin}
-                onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                placeholder="es. 1234"
-                className="w-full px-3 py-2 text-sm font-mono tracking-widest text-center rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold bg-white"
-              />
-              <p className="text-[10px] text-slate-400 mt-1">
-                Consente login istantaneo su palmari, cassa o monitor cucina senza digitare password.
-              </p>
-            </div>
-
+          {/* Colore Avatar. L'accesso al gestionale si crea in Impostazioni (accessi dei collaboratori) */}
+          <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/70">
             <div>
               <label className="block text-xs font-bold text-slate-800 mb-1">
                 Colore Identificativo Avatar

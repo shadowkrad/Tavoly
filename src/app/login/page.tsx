@@ -9,7 +9,6 @@ import {
   Mail,
   ArrowLeft,
   ArrowRight,
-  Delete,
   KeyRound,
   AlertCircle,
   Fingerprint,
@@ -19,21 +18,21 @@ import {
   ShieldAlert,
   Users,
 } from "lucide-react";
+import AccessoCollaboratore from "@/components/AccessoCollaboratore";
 import { startAuthentication, browserSupportsWebAuthn } from "@simplewebauthn/browser";
 
 export default function LoginPage() {
   const router = useRouter();
 
-  // Tab: "credentials" (Email + Password titolare) oppure "keypad" (PIN collaboratori sala)
+  // Tab: "credentials" (titolare) oppure "keypad" (accesso personale dei collaboratori)
   const [activeTab, setActiveTab] = useState<"credentials" | "keypad">("credentials");
 
   // Credenziali Titolare
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-
-  // PIN Collaboratori Sala
-  const [pin, setPin] = useState("");
+  const [richiediCodice, setRichiediCodice] = useState(false);
+  const [codice, setCodice] = useState("");
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -137,20 +136,6 @@ export default function LoginPage() {
     }
   };
 
-  const handleKeyClick = (val: string) => {
-    if (pin.length < 8) {
-      setPin((prev) => prev + val);
-    }
-  };
-
-  const handleDelete = () => {
-    setPin((prev) => prev.slice(0, -1));
-  };
-
-  const handleClear = () => {
-    setPin("");
-  };
-
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
 
@@ -160,23 +145,14 @@ export default function LoginPage() {
     try {
       const payload: any = { botField };
 
-      if (activeTab === "credentials") {
-        if (!email.trim() || !password) {
-          setErrorMsg("Inserisci l'email e la password del tuo account.");
-          setLoading(false);
-          return;
-        }
-        payload.email = email.trim();
-        payload.password = password;
-      } else {
-        if (!pin.trim() || pin.length < 4) {
-          setErrorMsg("Inserisci un PIN valido di almeno 4 cifre.");
-          setLoading(false);
-          return;
-        }
-        payload.pin = pin.trim();
+      if (!email.trim() || !password) {
+        setErrorMsg("Inserisci l'email e la password del tuo account.");
+        setLoading(false);
+        return;
       }
-
+      payload.email = email.trim();
+      payload.password = password;
+      if (richiediCodice) payload.codice = codice.trim();
       const res = await fetch("/api/admin/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -191,9 +167,24 @@ export default function LoginPage() {
           setErrorMsg(data.error || "Troppi tentativi falliti. Accesso temporaneamente sospeso.");
         } else {
           setErrorMsg(data.error || "Credenziali non valide o errate.");
-          if (activeTab === "keypad") setPin("");
+          if (data.mfaRequired) setCodice("");
         }
         setLoading(false);
+        return;
+      }
+
+      if (data.mfaRequired) {
+        setRichiediCodice(true);
+        setLoading(false);
+        return;
+      }
+      if (data.passkeyRequired) {
+        setLoading(false);
+        await handleBiometricLogin();
+        return;
+      }
+      if (data.daConfigurare) {
+        window.location.href = "/configura-sicurezza";
         return;
       }
 
@@ -343,7 +334,7 @@ export default function LoginPage() {
               }`}
             >
               <Users className="w-3.5 h-3.5 text-blue-600" />
-              <span>Staff Sala (PIN)</span>
+              <span>Collaboratore</span>
             </button>
           </div>
 
@@ -400,6 +391,20 @@ export default function LoginPage() {
                 </div>
               </div>
 
+              {richiediCodice && (
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Codice dell&apos;app (o di recupero)</label>
+                  <input
+                    autoFocus
+                    autoComplete="one-time-code"
+                    value={codice}
+                    onChange={(e) => setCodice(e.target.value)}
+                    placeholder="123456"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-center text-lg font-bold tracking-widest text-slate-900 focus:outline-none focus:border-orange-500"
+                  />
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={loading}
@@ -425,74 +430,8 @@ export default function LoginPage() {
             </form>
           )}
 
-          {/* ── TAB 2: ACCESSO STAFF SALA CON PIN RAPIDO ── */}
-          {activeTab === "keypad" && (
-            <div className="space-y-4">
-              <div className="text-center">
-                <p className="text-xs text-slate-500 mb-2">
-                  Inserisci il tuo codice PIN a 4 o 6 cifre per sbloccare la postazione
-                </p>
-                {/* Visualizzazione cifre PIN mascherate */}
-                <div className="h-12 w-full bg-slate-50 border border-slate-300 rounded-2xl flex items-center justify-center gap-2 px-4 mb-4">
-                  {pin.length === 0 ? (
-                    <span className="text-xs text-slate-400 font-medium">In attesa PIN...</span>
-                  ) : (
-                    Array.from({ length: pin.length }).map((_, i) => (
-                      <span
-                        key={i}
-                        className="w-3.5 h-3.5 rounded-full bg-slate-900 animate-in zoom-in-75 duration-100"
-                      />
-                    ))
-                  )}
-                </div>
-              </div>
-
-              {/* Tastierino Touch per Tablet e Smartphone */}
-              <div className="grid grid-cols-3 gap-2.5 max-w-[260px] mx-auto">
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((num) => (
-                  <button
-                    key={num}
-                    type="button"
-                    onClick={() => handleKeyClick(num.toString())}
-                    className="h-13 bg-slate-50 hover:bg-slate-100 active:bg-slate-200 border border-slate-200 rounded-2xl font-bold text-lg text-slate-800 transition flex items-center justify-center cursor-pointer shadow-2xs"
-                  >
-                    {num}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={handleClear}
-                  className="h-13 bg-slate-50 hover:bg-slate-100 active:bg-slate-200 border border-slate-200 rounded-2xl font-bold text-xs text-slate-500 uppercase transition flex items-center justify-center cursor-pointer"
-                >
-                  C
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleKeyClick("0")}
-                  className="h-13 bg-slate-50 hover:bg-slate-100 active:bg-slate-200 border border-slate-200 rounded-2xl font-bold text-lg text-slate-800 transition flex items-center justify-center cursor-pointer shadow-2xs"
-                >
-                  0
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDelete}
-                  className="h-13 bg-slate-50 hover:bg-slate-100 active:bg-slate-200 border border-slate-200 rounded-2xl text-slate-600 transition flex items-center justify-center cursor-pointer"
-                >
-                  <Delete className="w-5 h-5" />
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => handleSubmit()}
-                disabled={loading || pin.length < 4}
-                className="w-full mt-2 bg-slate-900 hover:bg-black active:scale-98 text-white font-bold py-3 px-4 rounded-xl text-sm transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                {loading ? "Verifica PIN..." : "Sblocca Postazione"}
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          )}
+          {/* ── TAB 2: ACCESSO PERSONALE DEL COLLABORATORE ── */}
+          {activeTab === "keypad" && <AccessoCollaboratore />}
         </div>
       </div>
     </div>

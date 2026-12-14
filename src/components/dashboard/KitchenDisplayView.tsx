@@ -70,11 +70,13 @@ export interface KdsOrder {
 interface KitchenDisplayViewProps {
   restaurantName?: string;
   isStandalone?: boolean;
+  senzaCassa?: boolean; // lo schermo in cucina non incassa
 }
 
 export function KitchenDisplayView({
   restaurantName = "Tavoly Cucina",
   isStandalone = false,
+  senzaCassa = false,
 }: KitchenDisplayViewProps) {
   const [isPending, startTransition] = useTransition();
 
@@ -171,6 +173,8 @@ export function KitchenDisplayView({
   const fetchOrders = async () => {
     try {
       const res = await fetch("/api/kds/orders", { cache: "no-store" });
+      // accesso scaduto o schermo scollegato dal titolare: si ricarica, e la pagina chiede di nuovo chi sei
+      if (res.status === 401) return window.location.reload();
       const data = await res.json();
       if (data && data.success && Array.isArray(data.orders)) {
         const newOrders: KdsOrder[] = data.orders;
@@ -657,7 +661,7 @@ export function KitchenDisplayView({
                     </button>
                   )}
 
-                  {order.status === "SERVITO" && (
+                  {order.status === "SERVITO" && !senzaCassa && (
                     <div className="w-full flex flex-col gap-1.5">
                       <div className="grid grid-cols-2 gap-1.5">
                         <button
@@ -694,6 +698,7 @@ export function KitchenDisplayView({
                       )}
                     </div>
                   )}
+                  {!senzaCassa && (
                   <button
                     type="button"
                     disabled={isPending}
@@ -707,6 +712,7 @@ export function KitchenDisplayView({
                   >
                     <XCircle className="w-4 h-4" />
                   </button>
+                  )}
                 </div>
               </div>
             );

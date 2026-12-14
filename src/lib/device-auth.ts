@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { isStaffAuthenticated, setStaffSession } from "@/lib/auth";
+import { isStaffAuthenticated, setStaffSession, puoConfigurareSicurezza } from "@/lib/auth";
 import {
   generateRegistrationOptions,
   verifyRegistrationResponse,
@@ -81,9 +81,9 @@ async function consumeChallenge(challenge: string, type: "registration" | "authe
  * Genera le opzioni per registrare un nuovo dispositivo hardware (FIDO2 / Biometria)
  */
 export async function getDeviceRegistrationOptions(req: NextRequest) {
-  const isAuth = await isStaffAuthenticated();
+  const isAuth = await puoConfigurareSicurezza();
   if (!isAuth) {
-    return { ok: false, error: "Accesso non autorizzato. Effettua prima l'accesso con PIN Staff.", status: 401 };
+    return { ok: false, error: "Accesso non autorizzato. Effettua prima l'accesso come titolare.", status: 401 };
   }
 
   const existingDevices = await prisma.registeredDevice.findMany({
@@ -105,7 +105,7 @@ export async function getDeviceRegistrationOptions(req: NextRequest) {
     })),
     authenticatorSelection: {
       residentKey: "preferred",
-      userVerification: "preferred",
+      userVerification: "required",
       authenticatorAttachment: "platform", // sensore biometrico / sblocco nativo del dispositivo
     },
   });
@@ -122,7 +122,7 @@ export async function verifyAndSaveDeviceRegistration(
   req: NextRequest,
   body: { response: any; deviceName?: string; deviceType?: string }
 ) {
-  const isAuth = await isStaffAuthenticated();
+  const isAuth = await puoConfigurareSicurezza();
   if (!isAuth) {
     return { ok: false, error: "Accesso non autorizzato", status: 401 };
   }
@@ -258,7 +258,7 @@ export async function getDeviceLoginOptions(req: NextRequest) {
   if (activeDevices.length === 0) {
     return {
       ok: false,
-      error: "Nessun dispositivo autorizzato trovato. Accedi prima con il PIN Staff principale per configurarne uno.",
+      error: "Nessun dispositivo autorizzato trovato. Accedi prima con le tue credenziali per configurarne uno.",
       status: 404,
     };
   }
@@ -267,11 +267,8 @@ export async function getDeviceLoginOptions(req: NextRequest) {
 
   const options = await generateAuthenticationOptions({
     rpID: config.rpID,
-    userVerification: "preferred",
-    allowCredentials: activeDevices.map((d) => ({
-      id: d.credentialId,
-      transports: JSON.parse(d.transports || "[]"),
-    })),
+    userVerification: "required",
+    allowCredentials: activeDevices.map((d) => ({ id: d.credentialId })),
   });
 
   await saveChallenge(options.challenge, "authentication");
@@ -300,7 +297,7 @@ export async function verifyDeviceLoginAndAuthenticate(req: NextRequest, body: {
   if (!device) {
     return {
       ok: false,
-      error: "Dispositivo non riconosciuto. Accedi prima con PIN Staff.",
+      error: "Dispositivo non riconosciuto. Accedi prima con le tue credenziali.",
       status: 401,
     };
   }
@@ -308,7 +305,7 @@ export async function verifyDeviceLoginAndAuthenticate(req: NextRequest, body: {
   if (device.status !== "ACTIVE") {
     return {
       ok: false,
-      error: "Questo dispositivo è stato SCOLLEGATO dall'amministratore. Effettua l'accesso principale con PIN Staff.",
+      error: "Questo dispositivo è stato SCOLLEGATO dall'amministratore. Accedi con le tue credenziali.",
       status: 403,
     };
   }
@@ -439,6 +436,10 @@ export async function revokeDevice(deviceId: string) {
     return { ok: false, error: "Non autorizzato", status: 401 };
   }
 
+  if (await ultimoSecondoFattore(deviceId)) {
+    return { ok: false, error: "È l'unico secondo fattore rimasto: registra un altro dispositivo o attiva il codice dell'app prima di scollegarlo.", status: 409 };
+  }
+
   const device = await prisma.registeredDevice.findUnique({
     where: { id: deviceId },
   });
@@ -469,9 +470,23 @@ export async function deleteDevice(deviceId: string) {
     return { ok: false, error: "Non autorizzato", status: 401 };
   }
 
+  if (await ultimoSecondoFattore(deviceId)) {
+    return { ok: false, error: "È l'unico secondo fattore rimasto: registra un altro dispositivo o attiva il codice dell'app prima di scollegarlo.", status: 409 };
+  }
+
   await prisma.registeredDevice.delete({
     where: { id: deviceId },
   });
 
   return { ok: true, message: "Dispositivo rimosso definitivamente" };
+}
+
+/** Vero se togliendo questo dispositivo il titolare resterebbe senza secondo fattore. */
+async function ultimoSecondoFattore(id: string): Promise<boolean> {
+  const { secondoFattoreObbligatorio, statoSecondoFattore } = await import("./secondo-fattore");
+  if (!secondoFattoreObbligatorio()) return false;
+  const device = await prisma.registeredDevice.findUnique({ where: { id }, select: { status: true } });
+  if (device?.status !== "ACTIVE") return false;
+  if ((await statoSecondoFattore()).codice) return false;
+  return (await prisma.registeredDevice.count({ where: { status: "ACTIVE" } })) <= 1;
 }

@@ -1,5 +1,10 @@
+import { puoCucina } from "@/lib/accesso";
+import { monitorDiQuestoDispositivo } from "@/lib/monitor";
+import { collaboratoreCorrente } from "@/lib/collaboratori";
+import { isStaffAuthenticated } from "@/lib/auth";
 import React from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { KitchenDisplayView } from "@/components/dashboard/KitchenDisplayView";
 import { toggleKdsSettingAction } from "@/app/actions";
@@ -9,6 +14,7 @@ export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 export default async function StandaloneCucinaPage() {
+  if (!(await puoCucina())) redirect((await monitorDiQuestoDispositivo()) ? "/monitor" : "/login");
   const { getIsKdsEnabled } = await import("@/lib/kds-setting");
   const [isKdsEnabled, restaurantSetting] = await Promise.all([
     getIsKdsEnabled(),
@@ -58,7 +64,7 @@ export default async function StandaloneCucinaPage() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
-      <KitchenDisplayView restaurantName={restaurantName} isStandalone={true} />
+      <KitchenDisplayView restaurantName={restaurantName} isStandalone={true} senzaCassa={!(await isStaffAuthenticated()) && (await collaboratoreCorrente())?.ruolo === "CUCINA"} />
     </div>
   );
 }

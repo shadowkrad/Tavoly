@@ -318,3 +318,23 @@ model StaffMember {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 }
+
+// Accessi personali dei collaboratori (1.3.0): niente PIN condivisi
+model Collaboratore {
+  id            String    @id @default(cuid())
+  nome          String
+  email         String?   @unique // vuota per il monitor di cucina, che è uno schermo e non una persona
+  ruolo         String    @default("COLLABORATORE") // COLLABORATORE | CUCINA
+  collegatoIl   DateTime? // monitor: quando è stato collegato con il codice
+  credentialId  String?   // monitor: sblocco del dispositivo (passkey)
+  publicKey     String?
+  counter       Int       @default(0)
+  attivo        Boolean   @default(true)
+  passwordHash  String?
+  invitoHash    String?
+  invitoScade   DateTime?
+  versione      Int       @default(1) // aumenta a ogni revoca: le sessioni precedenti decadono
+  ultimoAccesso DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}

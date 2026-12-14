@@ -2,8 +2,60 @@
 
 ## Novità della Versione 1.3.0 (Minor) — in sviluppo
 
+### 👥 Accessi personali dei collaboratori, al posto del PIN
+- In Impostazioni → Dispositivi il titolare aggiunge la persona e le manda un link: vale 48 ore e una volta sola.
+- Ognuno sceglie la propria password. Il titolare può scollegare, rifare il link o eliminare: l'effetto è immediato.
+- Il collaboratore vede sala, prenotazioni, asporto e cucina. Il resto resta al titolare.
+- Il PIN condiviso non fa più entrare.
+
+### 🍳 Monitor di cucina senza PIN
+- Il titolare genera in Impostazioni un codice (10 minuti, una volta sola) e lo scrive sullo schermo in cucina, all'indirizzo /monitor.
+- Lo schermo si protegge con il PIN o l'impronta del dispositivo, chiesti una volta al giorno.
+- Lo schermo vede e fa avanzare le comande, anche d'asporto; non incassa, non annulla e non apre il gestionale. Il titolare lo scollega quando vuole.
+
+### 🎁 Carta fedeltà richiesta dal sito
+- Nel piè di pagina del sito (quando la raccolta punti è accesa) il cliente può richiedere la sua tessera: arriva per email, con le istruzioni per tenerla sul telefono.
+- I clienti nuovi la attivano confermando dall'email. Se il telefono è già di un'altra tessera, a video compare l'invito a rivolgersi al negozio.
+- Dalla scheda cliente il titolare può rigenerare il link: il vecchio smette di funzionare.
+
+### 🛡️ Controllo di sicurezza prima del rilascio
+- Chi usa il sito senza accesso non può più cambiare i dati di un cliente già registrato, né vedere informazioni riservate.
+- Il testo scritto dai visitatori non può più inserire collegamenti o codice nelle email inviate dall'attività.
+
+### 📷 Lettore QR in cassa
+- La tessera del cliente mostra un codice QR: il titolare lo inquadra da "Scansiona QR" e apre subito la scheda punti.
+- Lo stesso tasto nella sezione Buoni legge il QR dei buoni.
+- Il codice della tessera non è il suo link privato, si rinnova a ogni apertura e non vale più se il link viene rigenerato.
+
+### 🔐 Secondo fattore obbligatorio per il titolare
+- Dopo email e password serve anche il codice di un'app (o un codice di recupero) oppure la passkey del dispositivo (impronta, volto o PIN del telefono).
+- Chi non l'ha ancora viene portato a configurarlo al primo accesso; fino ad allora il gestionale resta chiuso.
+- L'ultimo secondo fattore non si può togliere. Chi era collegato deve rientrare una volta.
+- Interruttore di emergenza: `SECONDO_FATTORE_OBBLIGATORIO=false` nel file `.env` del gestionale.
+
 ### 🧹 Interfaccia più pulita
 - Tolti i piccoli badge con il numero di versione ("Novità v1.x") dalle schermate dei gestionali.
+
+---
+
+## 🛡️ Versione 1.2.5 (correzione di sicurezza)
+- Dal sito, una prenotazione o un ordine non possono più cambiare nome, email o note di un cliente già registrato.
+- L'ordine d'asporto dal sito non assegna più punti da solo: i punti arrivano dalla spesa.
+- Il testo scritto dai visitatori non può più inserire collegamenti nelle email inviate dal locale.
+
+---
+
+## Novità della Versione 1.2.4 (Patch)
+
+### 🔒 Sicurezza: pagine del gestionale
+- I dati mostrati nelle pagine del gestionale potevano essere letti senza accesso: ora ogni pagina controlla chi la chiede.
+
+---
+
+## Novità della Versione 1.2.3 (Patch)
+
+### 🔒 Sicurezza: operazioni del gestionale riservate a chi ha fatto l'accesso
+- Alcune operazioni del gestionale potevano essere richiamate da internet senza accesso: ora ogni operazione controlla chi la chiede.
 
 ---
 

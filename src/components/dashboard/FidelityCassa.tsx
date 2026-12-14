@@ -1,4 +1,5 @@
 "use client";
+import LettoreQr from "@/components/dashboard/LettoreQr";
 
 import React, { useState } from "react";
 import QRCode from "qrcode";
@@ -56,20 +57,20 @@ export default function FidelityCassa({ onChange }: { onChange?: () => void }) {
     }
   };
 
-  const cerca = async (e?: React.FormEvent) => {
+  const cerca = async (e?: React.FormEvent, testo = ricerca) => {
     e?.preventDefault();
-    if (!ricerca.trim()) return;
+    if (!testo.trim()) return;
     setCerco(true);
     setMsg(null);
     setCliente(null);
     try {
-      const res = await fetch(`/api/fedelta/cassa?q=${encodeURIComponent(ricerca.trim())}`);
+      const res = await fetch(`/api/fedelta/cassa?q=${encodeURIComponent(testo.trim())}`);
       const d = await res.json();
       if (!res.ok) throw new Error(d.error || "Ricerca non riuscita");
       setRegole(d.regole);
       setRisultati(d.clienti);
       if (d.clienti.length === 1) await scegli(d.clienti[0]);
-      if (d.clienti.length === 0) setMsg({ tipo: "errore", testo: "Nessun cliente trovato. Controlla il numero o crealo dalla sezione Clienti." });
+      if (d.clienti.length === 0) setMsg({ tipo: "errore", testo: testo.startsWith("TQR.") ? "Codice della tessera non valido o scaduto: chiedi al cliente di riaprire la tessera." : "Nessun cliente trovato. Controlla il numero o crealo dalla sezione Clienti." });
     } catch (err: any) {
       setMsg({ tipo: "errore", testo: err.message });
     } finally {
@@ -147,6 +148,13 @@ export default function FidelityCassa({ onChange }: { onChange?: () => void }) {
           {cerco ? "Cerco…" : "Cerca"}
         </button>
       </form>
+      <LettoreQr
+        onCodice={(c) => {
+          if (/\/buono\//i.test(c)) return setMsg({ tipo: "errore", testo: "Questo è un buono: usalo dalla sezione Buoni." });
+          setRicerca("");
+          cerca(undefined, c);
+        }}
+      />
 
       {msg && (
         <div

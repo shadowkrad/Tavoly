@@ -1,3 +1,5 @@
+import { puoOperare } from "@/lib/accesso";
+import { redirect } from "next/navigation";
 import React from "react";
 import { prisma, ensureDatabase } from "@/lib/prisma";
 import { getTenantConfig } from "@/lib/taaaac-core";
@@ -8,6 +10,8 @@ import { FloorPlanView } from "@/components/dashboard/FloorPlanView";
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
+  // il controllo va fatto anche qui: quello del layout da solo non ferma la lettura dei dati
+  if (!(await puoOperare())) redirect("/login");
   await ensureDatabase();
   const [
     tenantConfig,

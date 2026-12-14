@@ -3,12 +3,16 @@ import { creaCookieFirmato, verificaCookieFirmato } from "./firma-sessione";
 
 export const STAFF_COOKIE_NAME = "tavoly_staff_session";
 export const MAINTENANCE_COOKIE_NAME = "tavoly_maintenance_session";
+// Sessione LIMITATA (30 minuti): password giusta ma secondo fattore non ancora configurato. Apre solo la configurazione.
+export const CONFIG_COOKIE_NAME = "tavoly_config_session";
 
 /**
  * Rileva in modo blindato se l'ambiente corrente è una demo (Vercel o branch demo).
  * In produzione sui VPS (es. domini cliente o tavoly.taaaac.eu), restituisce sempre false.
  */
 export function isDemoEnvironment(host?: string | null): boolean {
+  // sui server dei clienti IS_DEMO=false: nessun nome di sito può attivare la modalità demo
+  if (process.env.IS_DEMO === "false") return false;
   if (process.env.IS_DEMO === "true" || process.env.NEXT_PUBLIC_IS_DEMO === "true") {
     return true;
   }
@@ -38,12 +42,13 @@ export interface MaintenanceSessionData {
 export async function isStaffAuthenticated(): Promise<boolean> {
   const cookieStore = await cookies();
   const session = cookieStore.get(STAFF_COOKIE_NAME);
-  return verificaCookieFirmato("tavoly-staff", session?.value);
+  return verificaCookieFirmato("tavoly-staff-v2", session?.value);
 }
 
 export async function setStaffSession(): Promise<void> {
   const cookieStore = await cookies();
-  cookieStore.set(STAFF_COOKIE_NAME, await creaCookieFirmato("tavoly-staff", 7), {
+  cookieStore.delete(CONFIG_COOKIE_NAME);
+  cookieStore.set(STAFF_COOKIE_NAME, await creaCookieFirmato("tavoly-staff-v2", 7), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
@@ -52,10 +57,37 @@ export async function setStaffSession(): Promise<void> {
   });
 }
 
+export async function setConfigSession(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.set(CONFIG_COOKIE_NAME, await creaCookieFirmato("tavoly-config", 1 / 48), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 60 * 30,
+    path: "/",
+  });
+}
+
+export async function haSessioneConfigurazione(): Promise<boolean> {
+  const cookieStore = await cookies();
+  return verificaCookieFirmato("tavoly-config", cookieStore.get(CONFIG_COOKIE_NAME)?.value);
+}
+
+/** Chi può configurare il secondo fattore: il titolare collegato, oppure chi ha la sessione limitata e non ne ha ancora nessuno. */
+export async function puoConfigurareSicurezza(): Promise<boolean> {
+  if (await isStaffAuthenticated()) return true;
+  if (!(await haSessioneConfigurazione())) return false;
+  const { statoSecondoFattore } = await import("./secondo-fattore");
+  const s = await statoSecondoFattore();
+  return !s.codice && !s.passkey;
+}
+
 export async function clearStaffSession(): Promise<void> {
   const cookieStore = await cookies();
+  cookieStore.delete(CONFIG_COOKIE_NAME);
   cookieStore.delete(STAFF_COOKIE_NAME);
   cookieStore.delete(MAINTENANCE_COOKIE_NAME);
+  cookieStore.delete("tavoly_collab_session");
 }
 
 /**

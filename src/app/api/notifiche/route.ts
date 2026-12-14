@@ -1,11 +1,11 @@
+import { puoOperare } from "@/lib/accesso";
 import { NextResponse } from "next/server";
-import { isStaffAuthenticated } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  if (!(await isStaffAuthenticated())) {
+  if (!(await puoOperare())) {
     return NextResponse.json({ error: "Non autorizzato" }, { status: 401 });
   }
   try {

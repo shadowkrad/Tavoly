@@ -1,3 +1,4 @@
+import LinkTessera from "@/components/LinkTessera";
 import React from "react";
 import Link from "next/link";
 import { prisma, ensureDatabase } from "@/lib/prisma";
@@ -815,6 +816,7 @@ export default async function PublicShowcasePage() {
             </Link>
           </div>
         </div>
+        <LinkTessera />
       </footer>
     </div>
   );

@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { isStaffAuthenticated } from "@/lib/auth";
 import React from "react";
 import { prisma } from "@/lib/prisma";
 import { getTenantConfig } from "@/lib/taaaac-core";
@@ -7,6 +9,8 @@ import { MenuItemData } from "@/components/dashboard/MenuItemModal";
 export const dynamic = "force-dynamic";
 
 export default async function TavolyMenuDashboardPage() {
+  // il controllo va fatto anche qui: quello del layout da solo non ferma la lettura dei dati
+  if (!(await isStaffAuthenticated())) redirect("/login");
   const [tenantConfig, rawMenuItems, showImagesSetting, rawTables] = await Promise.all([
     getTenantConfig(),
     prisma.menuItem.findMany({

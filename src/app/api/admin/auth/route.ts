@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { setStaffSession, verifyStaffPasswordOrPin, isDemoEnvironment } from "@/lib/auth";
+import { setStaffSession, setConfigSession, verifyStaffPasswordOrPin, isDemoEnvironment } from "@/lib/auth";
+import { secondoFattoreObbligatorio, statoSecondoFattore, verificaCodiceSecondoFattore } from "@/lib/secondo-fattore";
 import { prisma } from "@/lib/prisma";
 import {
   checkBruteForce,
@@ -107,10 +108,11 @@ export async function POST(req: NextRequest) {
         const initialPass = process.env.INITIAL_ADMIN_PASSWORD?.trim();
         const adminPass = process.env.ADMIN_PASSWORD?.trim();
 
-        if (
-          (initialEmail && cleanEmail === initialEmail && (rawPassword === initialPass || rawPassword === adminPass)) ||
-          verifyStaffPasswordOrPin(rawPassword)
-        ) {
+        // Il PIN non vale come password del titolare; con INITIAL_ADMIN_EMAIL impostata, deve coincidere anche l'email.
+        const emailOk = !initialEmail || cleanEmail === initialEmail;
+        const passwordOk = Boolean(rawPassword) && (rawPassword === initialPass || rawPassword === adminPass);
+        const provaOk = isDemoEnvironment(host) && verifyStaffPasswordOrPin(rawPassword);
+        if ((emailOk && passwordOk) || provaOk) {
           authSuccess = true;
           authRole = "ADMIN";
         }
@@ -130,59 +132,35 @@ export async function POST(req: NextRequest) {
         );
       }
     }
-    // ── MODALITÀ B: ACCESSO COLLABORATORE SALA CON PIN RAPIDO ──
-    else if (body.pin) {
-      const cleanPin = String(body.pin).trim();
-
-      // Cerca collaboratore attivo con questo PIN nel database locale del ristorante
-      const staffMember = await prisma.staffMember.findFirst({
-        where: {
-          pin: cleanPin,
-          isActive: true,
-        },
-      });
-
-      const masterPin = process.env.INITIAL_ADMIN_PIN || process.env.ADMIN_PIN || process.env.STAFF_PIN;
-
-      if (staffMember) {
-        authSuccess = true;
-        authRole = staffMember.role || "CAMERIERE";
-        operatorName = staffMember.name;
-      } else if (masterPin && cleanPin === masterPin.trim()) {
-        authSuccess = true;
-        authRole = "ADMIN";
-        operatorName = "Postazione Sala";
-      } else {
-        const fail = recordFailedAttempt(ip, "admin");
-        await logAccessAttempt({
-          esito: "FAILED_PASSWORD",
-          ip,
-          userAgent,
-          dettaglio: "PIN collaboratore non riconosciuto",
-        });
-        return NextResponse.json(
-          { error: "PIN non valido o collaboratore non attivo.", locked: fail.locked },
-          { status: 401 }
-        );
-      }
-    }
-    // ── MODALITÀ C: COMPATIBILITÀ RETROATTIVA (SOLO PASSWORD MASTER) ──
-    else if (body.password) {
-      if (verifyStaffPasswordOrPin(body.password)) {
-        authSuccess = true;
-        authRole = "ADMIN";
-      } else {
-        const fail = recordFailedAttempt(ip, "admin");
-        return NextResponse.json(
-          { error: "Password non valida.", locked: fail.locked },
-          { status: 401 }
-        );
-      }
-    } else {
+    else {
       return NextResponse.json(
-        { error: "Inserisci email e password per il titolare, oppure il PIN collaboratore." },
+        { error: "Inserisci email e password." },
         { status: 400 }
       );
+    }
+
+    // Titolare (email + password): serve anche il secondo fattore
+    if (body.email && secondoFattoreObbligatorio() && !isDemoEnvironment(host)) {
+      const fattore = await statoSecondoFattore();
+      if (fattore.codice) {
+        const codice = String(body.codice || "").trim();
+        if (!codice) {
+          return NextResponse.json({ success: false, mfaRequired: true, passkey: fattore.passkey });
+        }
+        if (!(await verificaCodiceSecondoFattore(codice))) {
+          const fail = recordFailedAttempt(ip, "admin");
+          await logAccessAttempt({ esito: "FAILED_MFA", ip, userAgent, dettaglio: "Codice di verifica errato" });
+          return NextResponse.json({ error: "Codice di verifica errato o scaduto.", mfaRequired: true, locked: fail.locked }, { status: 401 });
+        }
+      } else if (fattore.passkey) {
+        // Niente sessione con la sola password: si entra con la passkey (anche dal telefono, inquadrando il QR)
+        return NextResponse.json({ success: false, passkeyRequired: true });
+      } else {
+        resetBruteForceAttempts(ip, "admin");
+        await setConfigSession();
+        await logAccessAttempt({ esito: "SUCCESS", ip, userAgent, dettaglio: "Password corretta: da configurare il secondo fattore" });
+        return NextResponse.json({ success: true, daConfigurare: true });
+      }
     }
 
     // Accesso autorizzato con successo!

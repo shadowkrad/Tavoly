@@ -190,7 +190,7 @@ export default function RegisteredDevicesCard() {
                 Registra questo dispositivo per l&apos;accesso biometrico
               </h4>
               <p className="text-xs text-slate-600">
-                Associa questo smartphone, palmare o tablet per avviare Tavoly all&apos;istante senza dover digitare il PIN ad ogni presa comanda.
+                Associa questo smartphone, palmare o tablet per avviare Tavoly all&apos;istante senza dover digitare la password ad ogni presa comanda.
               </p>
               <div className="pt-2 max-w-sm">
                 <input

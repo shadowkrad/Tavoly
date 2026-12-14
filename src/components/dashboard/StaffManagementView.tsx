@@ -10,7 +10,6 @@ import {
   Mail,
   MapPin,
   Clock,
-  KeyRound,
   Edit3,
   Trash2,
   Check,
@@ -178,7 +177,7 @@ export function StaffManagementView({
                 </span>
               </h1>
               <p className="text-xs text-slate-500 mt-0.5">
-                Organico di sala e cucina, mansioni, sale di competenza e PIN rapido palmari per {restaurantName}
+                Organico di sala e cucina, mansioni e sale di competenza per {restaurantName}
               </p>
             </div>
           </div>
@@ -427,25 +426,6 @@ export function StaffManagementView({
                       </div>
                     </div>
 
-                    {/* PIN Pill */}
-                    <div className="shrink-0">
-                      {member.pin ? (
-                        <span
-                          title="PIN per accesso rapido impostato"
-                          className="inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200"
-                        >
-                          <KeyRound className="w-3 h-3 text-indigo-600" />
-                          <span>PIN: ••••</span>
-                        </span>
-                      ) : (
-                        <span
-                          title="PIN rapido non configurato"
-                          className="text-[10px] font-semibold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-lg"
-                        >
-                          No PIN
-                        </span>
-                      )}
-                    </div>
                   </div>
 
                   {/* Recapiti Phone & Email */}

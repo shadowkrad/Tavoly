@@ -1,9 +1,13 @@
+import { redirect } from "next/navigation";
+import { isStaffAuthenticated } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { CustomersManagementView } from "@/components/dashboard/CustomersManagementView";
 
 export const dynamic = "force-dynamic";
 
 export default async function TavolyClientiPage() {
+  // il controllo va fatto anche qui: quello del layout da solo non ferma la lettura dei dati
+  if (!(await isStaffAuthenticated())) redirect("/login");
   const [customers, tables, reservations, tableOrders, takeawayOrders, nameSetting] =
     await Promise.all([
       prisma.customerProfile
