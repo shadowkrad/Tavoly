@@ -1,6 +1,6 @@
 # 🚀 Tavoly — Release Notes
 
-## Novità della Versione 1.3.0 (Minor) — in sviluppo
+## Novità della Versione 1.3.0 (Minor)
 
 ### 📱 Telefono perso e recupero dell'accesso
 - Dal portale Taaaac il titolare vede dispositivi e collaboratori e li scollega: l'effetto è immediato.
