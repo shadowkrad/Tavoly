@@ -1,4 +1,5 @@
 "use server";
+import { senzaTag } from "@/lib/testo-pubblico";
 import { normalizePhone, parseDataNascita } from "@/lib/phone";
 import { registraVisitaCliente, cercaClientePerTelefono } from "@/lib/clienti-telefono";
 import { gestisciPuntiSpesa } from "@/lib/fidelity";
@@ -48,7 +49,7 @@ export async function createPublicReservationAction(formData: FormData) {
     notes: formData.get("notes") || undefined,
   };
 
-  const validation = publicReservationSchema.safeParse(rawData);
+  const validation = publicReservationSchema.safeParse(senzaTag(rawData));
   if (!validation.success) {
     const firstError = validation.error.issues[0]?.message || "Dati non validi";
     return { success: false, error: firstError };
@@ -1587,6 +1588,7 @@ export async function createPublicTakeawayOrderAction(data: {
       return { success: false, error: "Il servizio di asporto non è attualmente attivo" };
     }
 
+    data = senzaTag(data);
     if (!data.customerName?.trim() || data.customerName.trim().length < 2) {
       return { success: false, error: "Inserisci nome e cognome per il ritiro" };
     }
@@ -1722,14 +1724,12 @@ export async function createPublicTakeawayOrderAction(data: {
           email: data.email?.trim() || null,
           notes: "Cliente Asporto Online",
           visitCount: 1,
-          loyaltyPoints: 10,
+          loyaltyPoints: 0,
           lastVisitAt: new Date(),
         },
+        // ordine dal sito: non cambia nome o email di una scheda esistente e non regala punti
         update: {
-          name: data.customerName.trim(),
-          ...(data.email?.trim() ? { email: data.email.trim() } : {}),
           visitCount: { increment: 1 },
-          loyaltyPoints: { increment: 10 },
           lastVisitAt: new Date(),
         },
       });

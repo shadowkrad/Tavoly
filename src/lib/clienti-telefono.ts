@@ -43,16 +43,8 @@ export async function registraVisitaCliente(opz: {
   const telefono = opz.telefono.trim();
   const trovato = await cercaClientePerTelefono(telefono);
   if (trovato) {
-    await prisma.customerProfile.update({
-      where: { id: trovato.id },
-      data: {
-        name: opz.nome,
-        ...(opz.email ? { email: opz.email } : {}),
-        ...(opz.note ? { notes: opz.note } : {}),
-        visitCount: { increment: 1 },
-        lastVisitAt: new Date(),
-      },
-    });
+    // dal sito chiunque può scrivere il numero di un altro: i contatti di una scheda esistente non si toccano
+    await prisma.customerProfile.update({ where: { id: trovato.id }, data: { visitCount: { increment: 1 }, lastVisitAt: new Date() } });
     return;
   }
   await prisma.customerProfile.create({
