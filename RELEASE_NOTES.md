@@ -1,6 +1,34 @@
 # 🚀 Tavoly — Release Notes
 
-## Novità della Versione 1.3.0 (Minor) — in sviluppo
+## Novità della Versione 1.3.1 (Patch)
+
+### 🎨 Nuova grafica per buoni, tessera e biglietti da visita
+- Nuova pagina «Grafica carte»: scegli tra 6 stili (Aria, Notte, Atelier, Bottega, Pop, Foto), il colore dell'attività, i caratteri e, se vuoi, uno sfondo. Un'anteprima mostra subito buono, tessera e biglietto.
+- Finché non premi «Usa questo stile» non cambia nulla per i tuoi clienti: chi non sceglie continua a vedere la grafica di sempre.
+- Lo stile vale ovunque: pagina del buono, immagine del buono inviata per email, stampa su A4, A5, cartoncino e ricevuta, tessera sul telefono e biglietti da visita.
+- C'è anche la versione «risparmio inchiostro», chiara e adatta alla stampa in bianco e nero.
+- Nome, valore, scadenza e codice QR sono sempre scritti dal programma sopra lo sfondo: restano leggibili qualunque immagine tu scelga.
+
+### 🧾 Stampa dei buoni e dei biglietti
+- «Nuovo buono da stampare»: crei il buono e lo stampi subito.
+- Biglietti da visita: un foglio A4 da 10 oppure uno solo.
+- La tessera fedeltà resta solo digitale, sul telefono del cliente.
+
+### 🖼️ Galleria AI
+- Puoi creare con l'intelligenza artificiale lo sfondo di buoni, tessera e biglietti: descrivi cosa vuoi e scegli lo stile. L'AI crea solo l'immagine di sfondo, mai testi, logo o codici.
+- Ogni creazione resta salvata nella Galleria AI e puoi riutilizzarla quando vuoi senza spendere altri Lampi. Costo: 1 Lampo (2 per la qualità massima).
+- Puoi anche caricare una tua foto, segnare le preferite e cancellare quelle che non servono. Spazio: fino a 60 immagini (25 MB), di cui 20 preferite.
+- Anche le locandine create nello Studio Grafico vengono salvate nella galleria.
+
+---
+
+## Novità della Versione 1.3.0 (Minor)
+
+### 📱 Telefono perso e recupero dell'accesso
+- Dal portale Taaaac il titolare vede dispositivi e collaboratori e li scollega: l'effetto è immediato.
+- Un dispositivo scollegato non resta dentro.
+- Il pulsante che scollega tutti i dispositivi ora chiude davvero le altre sessioni del titolare.
+- Se il titolare perde tutti i dispositivi, l'assistenza Taaaac può ripristinare l'accesso dopo aver verificato l'identità; il titolare riceve un avviso via email.
 
 ### 👥 Accessi personali dei collaboratori, al posto del PIN
 - In Impostazioni → Dispositivi il titolare aggiunge la persona e le manda un link: vale 48 ore e una volta sola.

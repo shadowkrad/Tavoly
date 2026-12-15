@@ -338,3 +338,28 @@ model Collaboratore {
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 }
+
+// Galleria AI (1.3.1): le immagini generate dall'AI per sfondi di buoni, tessere, biglietti e locandine.
+// La tabella viene creata anche da src/lib/galleria-ai.ts (assicuraTabella) alla prima richiesta.
+model CreazioneAi {
+  id          String   @id @default(cuid())
+  richiestaId String?  @unique // evita doppi salvataggi se la richiesta parte due volte
+  tipo        String // BUONO_ORIZZONTALE | BUONO_VERTICALE | TESSERA | BIGLIETTO | COORDINATO | LOCANDINA
+  formato     String // proporzione, es. "3:2"
+  richiesta   String // il testo scritto dall'esercente
+  settore     String   @default("")
+  stile       String   @default("")
+  livello     String   @default("STANDARD")
+  costoLampi  Int      @default(1)
+  mime        String   @default("image/webp")
+  immagine    Bytes
+  miniatura   Bytes
+  byte        Int      @default(0)
+  larghezza   Int      @default(0)
+  altezza     Int      @default(0)
+  preferita   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([preferita])
+}

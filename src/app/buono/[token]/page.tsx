@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { caricaBuonoPubblico, condizioniBuono } from "@/lib/buono-pubblico";
 import { BuonoRegaloCard } from "@/components/carta-grafica/CartaGraficaCanvas";
+import { CartaBuono } from "@/components/carta/CartaBuono";
+import { datiBuonoCarta } from "@/lib/carta/dati-buono";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +36,10 @@ export default async function BuonoPage({ params }: { params: Promise<{ token: s
       }}
     >
       <div className="max-w-md mx-auto space-y-4">
-        {/* Card grafica coordinata al tema dell'attività */}
+        {/* Card grafica coordinata al tema dell'attività: nuovo stile se scelto, altrimenti il Classico */}
+        {b.graficaV2 ? (
+          <CartaBuono dati={datiBuonoCarta(b)} scelte={b.graficaV2} />
+        ) : (
         <BuonoRegaloCard
           config={b.cartaGrafica.config}
           attivita={b.cartaGrafica.attivita}
@@ -52,6 +57,7 @@ export default async function BuonoPage({ params }: { params: Promise<{ token: s
           }}
           layout="web"
         />
+        )}
 
         {stato && (
           <div className={`rounded-2xl px-4 py-3 text-sm font-semibold text-center ${stato.cls}`}>
@@ -84,8 +90,9 @@ export default async function BuonoPage({ params }: { params: Promise<{ token: s
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-xl border border-gray-300 text-gray-700 hover:bg-gray-50"
               >
-                🖨️ Stampa Cartoncino Regalo
+                🖨️ {b.graficaV2 ? "Stampa o scarica il buono" : "Stampa Cartoncino Regalo"}
               </a>
+              {!b.graficaV2 && (
               <a
                 href={`/buono/${token}/stampa?formato=cartaceo`}
                 target="_blank"
@@ -94,6 +101,7 @@ export default async function BuonoPage({ params }: { params: Promise<{ token: s
               >
                 ✍️ Stampa Buono Cartaceo
               </a>
+              )}
             </div>
           </section>
         )}

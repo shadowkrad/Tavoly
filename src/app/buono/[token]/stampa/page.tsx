@@ -5,6 +5,8 @@ import {
   BuonoRegaloCard,
 } from "@/components/carta-grafica/CartaGraficaCanvas";
 import StampaAuto from "./StampaAuto";
+import StampaNuova from "./StampaNuova";
+import { datiBuonoCarta } from "@/lib/carta/dati-buono";
 
 export const dynamic = "force-dynamic";
 
@@ -19,10 +21,10 @@ export default async function StampaBuonoPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ formato?: string }>;
+  searchParams: Promise<{ formato?: string; registrata?: string }>;
 }) {
   const { token } = await params;
-  const { formato } = await searchParams;
+  const { formato, registrata } = await searchParams;
   const b = await caricaBuonoPubblico(token);
   if (!b) notFound();
 
@@ -35,6 +37,10 @@ export default async function StampaBuonoPage({
       ? "cartaceo"
       : "a4";
   const cond = condizioniBuono(b);
+  // Nuovo stile scelto dall'esercente (1.3.1): stampa con i nuovi formati e le scritte digitate
+  if (b.graficaV2) {
+    return <StampaNuova dati={datiBuonoCarta(b)} scelte={b.graficaV2} condizioni={cond} formatoIniziale={formato} token={token} giaRegistrata={registrata === "1"} />;
+  }
   const { config, attivita } = b.cartaGrafica;
 
   const css =

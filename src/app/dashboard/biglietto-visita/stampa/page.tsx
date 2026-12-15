@@ -12,6 +12,9 @@ import {
   BigliettoRetro,
   BuonoRegaloCard,
 } from "@/components/carta-grafica/CartaGraficaCanvas";
+import CentroStampaNuovo from "./CentroStampaNuovo";
+import { datiBigliettoCarta } from "@/lib/carta/dati-biglietto";
+import type { ScelteSalvate } from "@/lib/carta/scelte";
 
 type TipoDocumentoStampa = "biglietto" | "buono_cartaceo" | "buono_precompilato";
 
@@ -19,6 +22,7 @@ function StampaBigliettoContent() {
   const searchParams = useSearchParams();
   const [config, setConfig] = useState<CartaGraficaConfig | null>(null);
   const [attivita, setAttivita] = useState<DatiAttivitaCarta | null>(null);
+  const [scelteNuove, setScelteNuove] = useState<ScelteSalvate | null>(null);
 
   const tipoIniziale: TipoDocumentoStampa =
     searchParams.get("tipo") === "buono_cartaceo"
@@ -43,10 +47,13 @@ function StampaBigliettoContent() {
   const [scadenzaBuono, setScadenzaBuono] = useState("");
 
   useEffect(() => {
-    fetch("/api/carta-grafica")
-      .then((r) => r.json())
-      .then((d) => {
+    Promise.all([
+      fetch("/api/carta-grafica").then((r) => r.json()),
+      fetch("/api/carta-grafica/stile").then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ])
+      .then(([d, st]) => {
         if (d?.config && d?.attivita) {
+          setScelteNuove(st?.scelte ?? null);
           setConfig(d.config);
           setAttivita(d.attivita);
           setModalitaLati(d.config.formatoBiglietto);
@@ -61,6 +68,11 @@ function StampaBigliettoContent() {
         Preparazione pagina di stampa Buoni & Biglietti da Visita…
       </div>
     );
+  }
+
+  // Nuovo stile scelto dall'esercente (1.3.1): centro stampa nuovo, senza buoni "in bianco" da compilare a penna
+  if (scelteNuove) {
+    return <CentroStampaNuovo dati={datiBigliettoCarta(attivita, scelteNuove.firma)} scelte={scelteNuove} nomeAttivita={attivita.nome} />;
   }
 
   const configStampa: CartaGraficaConfig = {

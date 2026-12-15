@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isStaffAuthenticated } from "@/lib/auth";
+import { isStaffAuthenticated, setStaffSession } from "@/lib/auth";
+import { revocaSessioniTitolare } from "@/lib/revoca-sessioni";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -60,15 +61,10 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: "Non autorizzato" }, { status: 401 });
     }
 
-    await prisma.$transaction([
-      prisma.tenantLocalCache.update({
-        where: { id: "singleton" },
-        data: {
-          tokenVersion: { increment: 1 },
-        },
-      }),
-      prisma.trustedDevice.deleteMany(),
-    ]);
+    // chiude davvero le altre sessioni del titolare; questa viene rinnovata subito
+    await revocaSessioniTitolare();
+    await prisma.trustedDevice.deleteMany();
+    await setStaffSession();
 
     return NextResponse.json({
       success: true,

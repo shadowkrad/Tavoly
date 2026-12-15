@@ -3,10 +3,11 @@ import { prisma, ensureDatabase } from "@/lib/prisma";
 import { isStaffAuthenticated } from "@/lib/auth";
 import { z } from "zod";
 import { statoEffettivo } from "@/lib/buoni";
+import { DESCRIZIONE_FORMATI } from "@/lib/carta/formati-stampa";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-const schema = z.object({ formato: z.enum(["a4", "ricevuta", "cartoncino", "cartaceo"]).default("a4") });
+const schema = z.object({ formato: z.enum(["a4", "ricevuta", "cartoncino", "cartaceo", "a5", "foto10x15", "foto13x18", "foto10x15v", "foglio3", "lettera", "busta"]).default("a4") });
 
 /** Registra la stampa (la prima e' STAMPA, le successive RISTAMPA, con lo stesso codice) e dice quale pagina aprire. */
 export async function POST(req: NextRequest, { params }: Ctx) {
@@ -35,8 +36,8 @@ export async function POST(req: NextRequest, { params }: Ctx) {
       importo: 0,
       saldoDopo: b.saldoResiduo,
       operatore,
-      note: `${ristampa ? "Ristampa" : "Stampa"} ${formato === "ricevuta" ? "ricevuta 80 mm" : formato === "cartoncino" ? "cartoncino regalo" : "A4"} con lo stesso codice`,
+      note: `${ristampa ? "Ristampa" : "Stampa"} ${formato === "ricevuta" ? "ricevuta 80 mm" : formato === "cartoncino" ? "cartoncino regalo" : (DESCRIZIONE_FORMATI[formato] || "A4")} con lo stesso codice`,
     },
   });
-  return NextResponse.json({ success: true, ristampa, url: `/buono/${b.tokenPubblico}/stampa?formato=${formato}` });
+  return NextResponse.json({ success: true, ristampa, url: `/buono/${b.tokenPubblico}/stampa?formato=${formato}&registrata=1` });
 }

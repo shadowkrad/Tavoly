@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { ETICHETTA_MOTIVO, descriviValore, statoEffettivo } from "@/lib/buoni";
 import { caricaCartaGrafica } from "@/lib/carta-grafica-server";
+import { leggiScelteCarta } from "@/lib/carta/scelte-server";
 
 /** Indirizzo pubblico del sito, ricavato dalla richiesta (dietro proxy usa l'host inoltrato). */
 export async function origineDaRichiesta(): Promise<string> {
@@ -22,9 +23,10 @@ export async function caricaBuonoPubblico(token: string) {
   if (!b) return null;
   const origine = await origineDaRichiesta();
   const link = `${origine}/buono/${token}`;
-  const [qr, cartaGrafica] = await Promise.all([
+  const [qr, cartaGrafica, graficaV2] = await Promise.all([
     QRCode.toDataURL(link, { margin: 1, width: 360, errorCorrectionLevel: "M" }),
     caricaCartaGrafica(origine),
+    leggiScelteCarta(),
   ]);
   return {
     id: b.id,
@@ -45,6 +47,8 @@ export async function caricaBuonoPubblico(token: string) {
     link,
     qr,
     cartaGrafica,
+    /** Nuovo stile scelto dall'esercente (1.3.1); null = resta la grafica Classica. */
+    graficaV2,
     brand: {
       nome: cartaGrafica.attivita.nome,
       logoUrl: cartaGrafica.attivita.logoUrl,

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { aggiungiAllaGalleria } from "@/lib/galleria-ai";
 import { isStaffAuthenticated } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -40,7 +41,9 @@ export async function POST(req: NextRequest) {
         signal: AbortSignal.timeout(55000),
       });
       const data = await res.json().catch(() => null);
-      if (data && typeof data === "object") return NextResponse.json(data);
+      if (data && typeof data === "object") {
+        return NextResponse.json(await aggiungiAllaGalleria(data, { richiesta: payload.tema, settore: payload.settore, formato: payload.formato, livello: "STANDARD" }));
+      }
     } catch {}
   }
   return NextResponse.json({ ok: false, code: "ERRORE", message: "Il servizio grafico non risponde, riprova tra poco." });

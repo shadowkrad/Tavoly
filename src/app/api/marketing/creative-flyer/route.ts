@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { aggiungiAllaGalleria } from "@/lib/galleria-ai";
 import { isStaffAuthenticated } from "@/lib/auth";
 import { resolveTenantDomain } from "@/lib/taaaac-client";
 
@@ -60,7 +61,9 @@ export async function POST(req: NextRequest) {
       }
       if (res.status === 404) continue;
       const data = await res.json().catch(() => null);
-      if (data && typeof data === "object") return NextResponse.json(data);
+      if (data && typeof data === "object") {
+        return NextResponse.json(await aggiungiAllaGalleria(data, { richiesta, settore: payload.settore, formato: payload.formato, livello: payload.livello, stile: payload.stileFoto }));
+      }
     } catch {}
   }
 

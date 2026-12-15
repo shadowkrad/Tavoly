@@ -11,6 +11,7 @@ import {
   applicaPersonalizzati,
 } from "@/lib/carta-grafica-types";
 import CampiPersonalizzabili from "@/components/carta-grafica/CampiPersonalizzabili";
+import ScegliDaGalleriaAi from "@/components/carta-grafica/ScegliDaGalleriaAi";
 import {
   BigliettoFronte,
   BigliettoRetro,
@@ -447,6 +448,7 @@ export default function EditorCartaGrafica() {
                       ? "🔄 Cambia immagine di sfondo Fronte"
                       : "📤 Carica immagine di sfondo Fronte (JPG, PNG, WebP)"}
                   </button>
+                  <ScegliDaGalleriaAi onScelta={(f) => comprimiImmagineSfondo(f, (url) => aggiorna("sfondoFronteUrl", url))} />
 
                   {config.sfondoFronteUrl && (
                     <div className="space-y-2 pt-2">
@@ -512,6 +514,7 @@ export default function EditorCartaGrafica() {
                         ? "🔄 Cambia immagine di sfondo Retro"
                         : "📤 Carica immagine di sfondo Retro"}
                     </button>
+                    <ScegliDaGalleriaAi onScelta={(f) => comprimiImmagineSfondo(f, (url) => aggiorna("sfondoRetroUrl", url))} />
 
                     {config.sfondoRetroUrl && (
                       <div className="space-y-2 pt-2">
@@ -836,6 +839,7 @@ export default function EditorCartaGrafica() {
                       ? "🔄 Cambia sfondo dedicato dei Buoni"
                       : "📤 Carica uno sfondo specifico per i Buoni Regalo"}
                   </button>
+                  <ScegliDaGalleriaAi onScelta={(f) => comprimiImmagineSfondo(f, (url) => aggiorna("sfondoBuonoUrl", url))} />
                 </div>
 
                 <div className="space-y-2 pt-2 border-t border-slate-100">
