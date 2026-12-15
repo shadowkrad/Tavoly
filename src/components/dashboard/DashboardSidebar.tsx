@@ -89,6 +89,20 @@ const addonNavLinks = [
     badge: "Voucher",
   },
   {
+    addonId: TAAAAC_ADDONS.GIFT_CARDS,
+    href: "/dashboard/grafica-carte",
+    label: "Grafica carte",
+    icon: "🎨",
+    badge: "Stile",
+  },
+  {
+    addonId: TAAAAC_ADDONS.GIFT_CARDS,
+    href: "/dashboard/galleria-ai",
+    label: "Galleria AI",
+    icon: "🖼️",
+    badge: "AI",
+  },
+  {
     addonId: TAAAAC_ADDONS.GOOGLE_REVIEWS,
     href: "/dashboard/recensioni",
     label: "Recensioni Google",
