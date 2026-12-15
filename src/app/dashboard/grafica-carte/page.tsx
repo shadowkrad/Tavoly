@@ -4,6 +4,8 @@
 // 1. stile  2. colore, caratteri e riga del biglietto  3. sfondo (facoltativo)  4. controlla e salva.
 // Nulla cambia per i clienti finché non si preme «Usa questo stile».
 import { useEffect, useState } from "react";
+import AddonModuleGuard from "@/components/dashboard/AddonModuleGuard";
+import { TAAAAC_ADDONS } from "@/lib/taaaac-client";
 import { CartaBuono } from "@/components/carta/CartaBuono";
 import { CartaTessera } from "@/components/carta/CartaTessera";
 import { CartaBigliettoFronte, CartaBigliettoRetro } from "@/components/carta/CartaBiglietto";
@@ -58,7 +60,7 @@ function riduciFoto(file: File): Promise<string | null> {
   });
 }
 
-export default function EditorStileCarte() {
+function EditorStileCarte() {
   const [passo, setPasso] = useState(0);
   const [attivita, setAttivita] = useState<DatiAttivitaCarta | null>(null);
   const [look, setLook] = useState<IdLook>("aria");
@@ -270,5 +272,18 @@ export default function EditorStileCarte() {
         {passo < 3 && <button type="button" onClick={() => setPasso(passo + 1)} className="px-4 py-2 rounded-lg bg-gray-900 text-white text-sm font-semibold">Avanti →</button>}
       </div>
     </div>
+  );
+}
+
+export default function GraficaCartePage() {
+  return (
+    <AddonModuleGuard
+      addonId={TAAAAC_ADDONS.GRAFICA_CARTE}
+      title="Grafica carte"
+      description="Scegli lo stile di buoni regalo, tessera e biglietti da visita, con i tuoi colori, i tuoi caratteri e uno sfondo."
+      icon="🎨"
+    >
+      <EditorStileCarte />
+    </AddonModuleGuard>
   );
 }

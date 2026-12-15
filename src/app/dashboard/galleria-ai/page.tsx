@@ -2,6 +2,8 @@
 
 // Galleria AI (1.3.1): le immagini create con l'AI restano qui e si possono riusare senza spendere altri Lampi.
 import { useCallback, useEffect, useState } from "react";
+import AddonModuleGuard from "@/components/dashboard/AddonModuleGuard";
+import { TAAAAC_ADDONS } from "@/lib/taaaac-client";
 
 interface Voce { id: string; tipo: string; formato: string; richiesta: string; stile: string; livello: string; byte: number; preferita: boolean; createdAt: string }
 interface Stato { voci: Voce[]; creazioni: number; byte: number; preferite: number; limiti: { creazioni: number; byte: number; preferite: number } }
@@ -25,7 +27,7 @@ function nuovoId() {
   return `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 }
 
-export default function GalleriaAi() {
+function GalleriaAi() {
   const [stato, setStato] = useState<Stato | null>(null);
   const [tema, setTema] = useState("");
   const [tipo, setTipo] = useState("COORDINATO");
@@ -160,5 +162,18 @@ export default function GalleriaAi() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function GalleriaAiPage() {
+  return (
+    <AddonModuleGuard
+      addonId={TAAAAC_ADDONS.GRAFICA_CARTE}
+      title="Galleria AI"
+      description="Crea sfondi con l'intelligenza artificiale e riusali quando vuoi senza spendere altri Lampi."
+      icon="🎨"
+    >
+      <GalleriaAi />
+    </AddonModuleGuard>
   );
 }

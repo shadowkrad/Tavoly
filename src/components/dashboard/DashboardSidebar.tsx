@@ -91,14 +91,14 @@ const addonNavLinks = [
     badge: "Voucher",
   },
   {
-    addonId: TAAAAC_ADDONS.GIFT_CARDS,
+    addonId: TAAAAC_ADDONS.GRAFICA_CARTE,
     href: "/dashboard/grafica-carte",
     label: "Grafica carte",
     icon: Palette,
     badge: "Stile",
   },
   {
-    addonId: TAAAAC_ADDONS.GIFT_CARDS,
+    addonId: TAAAAC_ADDONS.GRAFICA_CARTE,
     href: "/dashboard/galleria-ai",
     label: "Galleria AI",
     icon: Images,
