@@ -9,6 +9,8 @@ import { it } from "date-fns/locale";
 import AggiungiAllaHome from "./AggiungiAllaHome";
 import QRCode from "qrcode";
 import { codiceQrTessera } from "@/lib/qr-tessera";
+import { CartaTessera } from "@/components/carta/CartaTessera";
+import { leggiScelteCarta } from "@/lib/carta/scelte-server";
 
 export const dynamic = "force-dynamic";
 
@@ -48,9 +50,10 @@ export default async function TesseraPage({ params }: { params: Promise<{ token:
   });
   if (!cliente) notFound();
 
-  const [imp, regole] = await Promise.all([
+  const [imp, regole, scelte] = await Promise.all([
     impDaBrand(),
     leggiRegole(),
+    leggiScelteCarta(),
   ]);
   if (!regole.enabled) notFound();
 
@@ -69,6 +72,28 @@ export default async function TesseraPage({ params }: { params: Promise<{ token:
   return (
     <main className="min-h-screen bg-gray-50 py-6 px-4">
       <div className="max-w-md mx-auto space-y-4">
+        {scelte ? (
+          // Nuovo stile scelto dall'esercente: tessera con il logo, i punti e la barra verso il premio
+          <div>
+            <CartaTessera
+              scelte={scelte}
+              mostraQr={false}
+              schermo
+              dati={{
+                attivita: { nome: imp?.brandName || "Tessera fedeltà", logoUrl: imp?.logoUrl || null },
+                cliente: cliente.name,
+                punti: cliente.loyaltyPoints,
+                prossimoPremio: prossimo ? { mancanti: mancano, percentuale } : undefined,
+                qrTesto: "",
+              }}
+            />
+            {prossimo ? (
+              <p className="text-xs text-gray-500 text-center mt-2">Prossimo premio: {prossimo.name}</p>
+            ) : premi.length > 0 ? (
+              <p className="text-xs text-gray-500 text-center mt-2">Hai raggiunto tutti i premi: chiedi in cassa!</p>
+            ) : null}
+          </div>
+        ) : (
         <div
           className="rounded-3xl p-6 text-white shadow-lg"
           style={{ background: `linear-gradient(135deg, ${accento}, ${secondario})` }}
@@ -101,6 +126,7 @@ export default async function TesseraPage({ params }: { params: Promise<{ token:
             <div className="mt-4 text-xs opacity-95">Hai raggiunto tutti i premi: chiedi in cassa!</div>
           ) : null}
         </div>
+        )}
 
         <section className="bg-white rounded-2xl border border-gray-100 p-5 shadow-xs text-center">
           <h2 className="text-sm font-bold text-gray-900">Il tuo codice per la cassa</h2>
@@ -109,7 +135,7 @@ export default async function TesseraPage({ params }: { params: Promise<{ token:
           <p className="text-[11px] text-gray-400">Mostralo al negozio per i punti e i premi. Se non viene letto, riapri la tessera.</p>
         </section>
 
-        <AggiungiAllaHome accento={accento} nome={imp?.brandName || "questa attività"} />
+        <AggiungiAllaHome accento={scelte?.colore || accento} nome={imp?.brandName || "questa attività"} />
 
         {premi.length > 0 && (
           <section className="bg-white rounded-2xl border border-gray-100 p-5 shadow-xs">

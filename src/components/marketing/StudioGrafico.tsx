@@ -1,5 +1,6 @@
 "use client";
 
+import ScegliDaGalleriaAi from "@/components/carta-grafica/ScegliDaGalleriaAi";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 export interface PresetCampagna {
@@ -1307,6 +1308,15 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
             </button>
 
             <input ref={fileFotoRef} type="file" accept="image/*" onChange={onCaricaFotoLocale} className="hidden" />
+            <ScegliDaGalleriaAi
+              onScelta={async (file) => {
+                const dataUrl = await ridimensionaFotoLocale(file);
+                if (dataUrl) {
+                  setSfondoAI(dataUrl);
+                  setStato({ tipo: "ok", testo: "Sfondo preso dalla galleria (0 ⚡ Lampi consumati)!" });
+                }
+              }}
+            />
             <div className="grid grid-cols-3 gap-1.5">
               <button
                 type="button"
