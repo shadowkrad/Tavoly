@@ -55,7 +55,8 @@
 .cg-chi { font-size: 2.6cqw; line-height: 1.5; }
 .cg-chi em { font-style: normal; color: var(--cg-muted); font-size: 1.7cqw; letter-spacing: .14em; text-transform: uppercase; margin-right: 1cqw; }
 .cg-chi b { font-weight: 600; }
-.cg-dedica { font-family: var(--cg-f-mano); font-size: 3.5cqw; line-height: 1.18; margin: 1.2cqw 0 0; max-height: 8.6cqw; overflow: hidden; overflow-wrap: anywhere; }
+/* La dedica non si taglia a metà riga: se è lunga finisce con «…» */
+.cg-dedica { font-family: var(--cg-f-mano); font-size: 3.5cqw; line-height: 1.18; margin: 1.2cqw 0 0; max-height: 8.6cqw; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .cg-foot { display: flex; justify-content: space-between; align-items: flex-end; font-size: 1.7cqw; color: var(--cg-muted); }
 .cg-foot .cg-codice { font-weight: 700; color: var(--cg-fg); letter-spacing: .12em; margin-top: .4cqw; display: block; }
 .cg-foot .cg-qr { width: 11.5cqw; }
@@ -72,7 +73,7 @@
 .cg-buono-v .cg-hero strong { font-family: var(--cg-f-titolo); font-size: 26cqw; line-height: .95; color: var(--cg-hero); font-weight: var(--cg-w); letter-spacing: var(--cg-ls); }
 .cg-buono-v .cg-chi { font-size: 4.4cqw; line-height: 1.7; }
 .cg-buono-v .cg-chi em { font-size: 2.5cqw; margin-right: 2cqw; }
-.cg-buono-v .cg-dedica { font-size: 7.4cqw; margin-top: 3cqw; max-height: 36cqw; }
+.cg-buono-v .cg-dedica { font-size: 7.4cqw; margin-top: 3cqw; max-height: 36cqw; -webkit-line-clamp: 4; }
 .cg-buono-v .cg-foot { font-size: 2.5cqw; line-height: 1.6; }
 .cg-buono-v .cg-foot .cg-codice { font-size: 3.2cqw; }
 .cg-buono-v .cg-foot .cg-qr { width: 23cqw; padding: 1.4cqw; border-radius: 1.6cqw; }
@@ -123,7 +124,7 @@
 .cg-busta-striscia { aspect-ratio: 210 / 87; position: relative; }
 .cg-busta-striscia .cg-card { height: 100%; aspect-ratio: auto !important; padding: 2.4cqw 4cqw; }
 .cg-busta-striscia .cg-card .cg-val strong { font-size: 9cqw; }
-.cg-busta-striscia .cg-card .cg-dedica { font-size: 3cqw; max-height: 7cqw; }
+.cg-busta-striscia .cg-card .cg-dedica { font-size: 3cqw; max-height: 7.2cqw; -webkit-line-clamp: 2; }
 @media print { .cg-guide-piega { display: none; } }
 
 /* Ricevuta 80 mm: sempre bianca e ad alto contrasto, qualunque Look (la stampante termica non fa i grigi) */
