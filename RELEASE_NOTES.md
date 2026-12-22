@@ -2,8 +2,9 @@
 
 ## Novità della Versione 1.3.3 (Patch)
 
-### 🎂 Compleanni prossimi nella campanella delle notifiche
+### 🎂 Compleanni prossimi e avvisi PWA nella campanella
 - Nella campanella in alto ora compaiono automaticamente i clienti che compiono gli anni **oggi o nei prossimi 7 giorni**, con scheda dedicata **«🎂 Compleanni»** e collegamento diretto alla scheda cliente per inviare gli auguri.
+- Aggiunta la conferma per attivare le **notifiche di sistema sul dispositivo** quando la PWA è aperta (`Attiva avvisi sul dispositivo`).
 
 ---
 
