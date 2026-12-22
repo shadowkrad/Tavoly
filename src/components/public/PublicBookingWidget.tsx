@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useState, useEffect, useTransition } from "react";
 import {
   Users,
   Calendar,
@@ -52,6 +52,30 @@ export function PublicBookingWidget({ shifts = DEFAULT_SHIFTS }: PublicBookingWi
   // Step 0: Data & Coperti
   const todayStr = new Date().toISOString().split("T")[0];
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
+  const [fasceBloccate, setFasceBloccate] = useState<{ oraInizio: string | null; oraFine: string | null }[]>([]);
+
+  // Fasce chiuse dal titolare per il giorno scelto: gli orari che ci cadono dentro non si possono scegliere
+  useEffect(() => {
+    let attivo = true;
+    fetch(`/api/public/blocchi?data=${selectedDate}`)
+      .then((r) => r.json())
+      .then((d) => { if (attivo) setFasceBloccate(d.blocchi || []); })
+      .catch(() => { if (attivo) setFasceBloccate([]); });
+    return () => { attivo = false; };
+  }, [selectedDate]);
+
+  const orarioBloccato = (slot: string) => {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(slot);
+    if (!m) return false;
+    const ini = Number(m[1]) * 60 + Number(m[2]);
+    const fine = ini + 90;
+    return fasceBloccate.some((b) => {
+      if (!b.oraInizio || !b.oraFine) return true;
+      const [h1, m1] = b.oraInizio.split(":").map(Number);
+      const [h2, m2] = b.oraFine.split(":").map(Number);
+      return ini < h2 * 60 + m2 && fine > h1 * 60 + m1;
+    });
+  };
   const [guestCount, setGuestCount] = useState<number>(2);
 
   // Step 1: Turno & Orario
@@ -362,13 +386,18 @@ export function PublicBookingWidget({ shifts = DEFAULT_SHIFTS }: PublicBookingWi
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {currentShift.slots.map((slot) => {
                     const isSelected = selectedSlot === slot;
+                    const bloccato = orarioBloccato(slot);
                     return (
                       <button
                         key={slot}
                         type="button"
+                        disabled={bloccato}
+                        title={bloccato ? "Non disponibile" : undefined}
                         onClick={() => setSelectedSlot(slot)}
                         className={`py-2.5 px-3 rounded-xl border text-center font-bold text-sm transition-all ${
-                          isSelected
+                          bloccato
+                            ? "bg-slate-100 text-slate-300 border-slate-200 line-through cursor-not-allowed"
+                            : isSelected
                             ? "bg-blue-600 text-white border-blue-600 shadow-xs"
                             : "bg-white hover:border-blue-300 border-slate-200 text-slate-800"
                         }`}
