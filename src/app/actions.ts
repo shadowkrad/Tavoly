@@ -73,6 +73,14 @@ export async function createPublicReservationAction(formData: FormData) {
     };
   }
 
+  // Blocchi orario (pause, imprevisti...): in quella fascia non si prenota
+  const { trovaBlocco, inMinuti, messaggioBlocco } = await import("@/lib/blocchi-orario");
+  const minutiSlot = inMinuti(timeSlot);
+  if (minutiSlot !== null) {
+    const blocco = await trovaBlocco(date, minutiSlot, minutiSlot + 1, null);
+    if (blocco) return { success: false, error: messaggioBlocco(blocco) };
+  }
+
   try {
     const reservationDate = new Date(date);
 
