@@ -30,6 +30,27 @@ interface Props {
 
 const READ_IDS_KEY = "tavoly_notifiche_read_ids";
 const LAST_READ_KEY = "tavoly_notifiche_last_read";
+const NOTIFIED_IDS_KEY = "tavoly_notifiche_device_notified_ids";
+const PUSH_DISMISSED_KEY = "tavoly_notifiche_device_dismissed";
+
+function getLocalNotifiedIds(): string[] | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(NOTIFIED_IDS_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveLocalNotifiedIds(ids: string[]) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(NOTIFIED_IDS_KEY, JSON.stringify(ids.slice(-200)));
+  } catch {
+    // ignore
+  }
+}
 
 function getLocalReadIds(): string[] {
   if (typeof window === "undefined") return [];
@@ -74,7 +95,106 @@ export default function NotificationBell({ placement = "sidebar", dark = false }
   const [unreadCount, setUnreadCount] = useState(0);
   const [filter, setFilter] = useState<"ALL" | "PRENOTAZIONE" | "ASPORTO" | "COMPLEANNO">("ALL");
   const [isLoading, setIsLoading] = useState(false);
+  const [devicePerm, setDevicePerm] = useState<"default" | "granted" | "denied" | "unsupported">("unsupported");
+  const [promptDismissed, setPromptDismissed] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
+  const swRegRef = useRef<ServiceWorkerRegistration | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      setDevicePerm("unsupported");
+      return;
+    }
+    setDevicePerm(Notification.permission);
+    try {
+      setPromptDismissed(localStorage.getItem(PUSH_DISMISSED_KEY) === "1");
+    } catch {
+      // ignore
+    }
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker
+        .register("/sw.js")
+        .then((reg) => {
+          swRegRef.current = reg;
+        })
+        .catch(() => null);
+    }
+  }, []);
+
+  const requestDevicePermission = useCallback(async () => {
+    if (typeof window === "undefined" || !("Notification" in window)) return;
+    try {
+      const res = await Notification.requestPermission();
+      setDevicePerm(res);
+      if (res === "granted" && "serviceWorker" in navigator) {
+        const reg = swRegRef.current || (await navigator.serviceWorker.register("/sw.js").catch(() => null));
+        swRegRef.current = reg;
+        if (reg?.showNotification) {
+          reg
+            .showNotification("Notifiche attivate", {
+              body: "Riceverai gli avvisi su questo dispositivo mentre l'app è aperta.",
+              icon: "/icon-192.png",
+              tag: "tavoly-welcome-notif",
+            })
+            .catch(() => null);
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const dismissDevicePrompt = useCallback(() => {
+    setPromptDismissed(true);
+    try {
+      localStorage.setItem(PUSH_DISMISSED_KEY, "1");
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const notifyDevice = useCallback(async (items: NotificaItem[]) => {
+    if (typeof window === "undefined" || !("Notification" in window)) return;
+    if (Notification.permission !== "granted") return;
+    const prevNotified = getLocalNotifiedIds();
+    const allIds = items.map((n) => n.id);
+    // Primo avvio su questo dispositivo: memorizziamo gli ID già presenti senza inviare spam
+    if (prevNotified === null) {
+      saveLocalNotifiedIds(allIds);
+      return;
+    }
+    const seen = new Set(prevNotified);
+    const fresh = items.filter((n) => n.isUnread && !seen.has(n.id));
+    if (fresh.length === 0) return;
+
+    saveLocalNotifiedIds([...prevNotified, ...fresh.map((n) => n.id)]);
+    const reg =
+      swRegRef.current ||
+      ("serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration("/").catch(() => null) : null);
+
+    for (const item of fresh.slice(0, 3)) {
+      const opts: NotificationOptions = {
+        body: item.descrizione,
+        icon: "/icon-192.png",
+        tag: item.id,
+        data: { url: item.link || "/dashboard" },
+      };
+      if (reg?.showNotification) {
+        await reg.showNotification(item.titolo, opts).catch(() => null);
+      } else {
+        try {
+          const n = new Notification(item.titolo, opts);
+          n.onclick = () => {
+            window.focus();
+            if (item.link) window.location.href = item.link;
+            n.close();
+          };
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }, []);
 
   const fetchNotifiche = useCallback(async () => {
     setIsLoading(true);
@@ -97,13 +217,14 @@ export default function NotificationBell({ placement = "sidebar", dark = false }
 
         setNotifiche(updated);
         setUnreadCount(updated.filter((n) => n.isUnread).length);
+        notifyDevice(updated);
       }
     } catch (e) {
       console.warn("Errore fetch notifiche Tavoly:", e);
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [notifyDevice]);
 
   useEffect(() => {
     fetchNotifiche();
@@ -225,6 +346,36 @@ export default function NotificationBell({ placement = "sidebar", dark = false }
                 </button>
               </div>
             </div>
+
+            {/* Conferma attivazione notifiche PWA sul dispositivo */}
+            {devicePerm === "default" && !promptDismissed && (
+              <div className="px-3.5 py-2.5 bg-emerald-50/90 border-b border-emerald-200/80 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold text-emerald-950 leading-tight">
+                    Attivare le notifiche sul dispositivo?
+                  </p>
+                  <p className="text-[10px] text-emerald-800 leading-snug">
+                    Mostra avvisi di sistema mentre la PWA è aperta.
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={dismissDevicePrompt}
+                    className="text-[10px] font-semibold text-emerald-700 hover:text-emerald-950 px-1.5 py-1 rounded cursor-pointer"
+                  >
+                    Non ora
+                  </button>
+                  <button
+                    type="button"
+                    onClick={requestDevicePermission}
+                    className="text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg shadow-2xs transition cursor-pointer"
+                  >
+                    Attiva
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Filtri Notifiche a Tab */}
             <div className="px-3 py-2 bg-slate-50/70 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto text-[11px] font-semibold">
