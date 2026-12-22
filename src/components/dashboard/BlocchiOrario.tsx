@@ -43,7 +43,7 @@ export default function BlocchiOrario({
   const [aperto, setAperto] = useState(false);
   const [blocchi, setBlocchi] = useState<Blocco[]>([]);
   const [dataInizio, setDataInizio] = useState(oggiLocale());
-  const [dataFine, setDataFine] = useState("");
+  const [dataFine, setDataFine] = useState(oggiLocale());
   const [tuttoGiorno, setTuttoGiorno] = useState(false);
   const [oraInizio, setOraInizio] = useState("13:00");
   const [oraFine, setOraFine] = useState("14:00");
@@ -134,10 +134,10 @@ export default function BlocchiOrario({
               <div className="grid grid-cols-2 gap-3">
                 <label className="text-xs font-semibold text-slate-700 space-y-1">
                   <span>Dal giorno</span>
-                  <input type="date" value={dataInizio} onChange={(e) => setDataInizio(e.target.value)} className="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-sm" />
+                  <input type="date" value={dataInizio} onChange={(e) => { const v = e.target.value; setDataInizio(v); if (!dataFine || dataFine < v || dataFine === dataInizio) setDataFine(v); }} className="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-sm" />
                 </label>
                 <label className="text-xs font-semibold text-slate-700 space-y-1">
-                  <span>Al giorno (facoltativo)</span>
+                  <span>Al giorno</span>
                   <input type="date" value={dataFine} min={dataInizio} onChange={(e) => setDataFine(e.target.value)} className="w-full border border-slate-300 rounded-lg px-2.5 py-2 text-sm" />
                 </label>
               </div>
