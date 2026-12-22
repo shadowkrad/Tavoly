@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useTransition, useMemo } from "react";
+import BlocchiOrario from "@/components/dashboard/BlocchiOrario";
 import {
   CalendarDays,
   Clock,
@@ -357,14 +358,20 @@ export function BookingsManagementView({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsNewModalOpen(true)}
-          className="taaaac-btn-primary text-xs px-4 py-2.5 flex items-center gap-2 shadow-xs cursor-pointer self-start sm:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Nuova Prenotazione</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <BlocchiOrario
+            etichetta="Blocca prenotazioni"
+            spiegazione="Nel periodo indicato i clienti non potranno prenotare un tavolo online."
+          />
+          <button
+            type="button"
+            onClick={() => setIsNewModalOpen(true)}
+            className="taaaac-btn-primary text-xs px-4 py-2.5 flex items-center gap-2 shadow-xs cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Nuova Prenotazione</span>
+          </button>
+        </div>
       </div>
 
       {/* VISTA SWITCHER: GRIGLIA ORARIA / TIMELINE VS ELENCO */}

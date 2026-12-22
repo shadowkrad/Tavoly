@@ -10,6 +10,7 @@
 - Arrivano due nuovi avvisi su Telegram: **prenotazione annullata** (anche dalla modifica completa) e **buono o premio usato in cassa**.
 - I nomi dei clienti con simboli speciali (per esempio «&» o «<») non fanno più perdere gli avvisi su Telegram.
 - **Festività da configurare**: quando sta arrivando una festività (entro 7 giorni) e non hai ancora scelto se restare aperto o chiuso, compare nella campanella (scheda «🗓️ Festività») e arriva un avviso su Telegram, una volta sola per festività. Nelle Impostazioni, sezione Telegram, c'è l'interruttore per sceglierlo.
+- **Blocca prenotazioni**: dal Registro prenotazioni puoi chiudere una fascia oraria o un'intera giornata: i clienti non potranno prenotare un tavolo in quel periodo.
 
 ---
 
