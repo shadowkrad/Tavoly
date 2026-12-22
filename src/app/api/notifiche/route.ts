@@ -1,12 +1,11 @@
 import { puoOperare } from "@/lib/accesso";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { prossimoCompleanno } from "@/lib/compleanni";
+import { notificheCompleanni, notificheFestivita } from "@/lib/compleanni-notifiche";
+import { getProssimeFestivitaTavoly } from "@/lib/festivita-italiane";
 import { notifyStaffUpcomingBirthdays } from "@/lib/telegram-staff";
 
 export const dynamic = "force-dynamic";
-
-const MESI_BREVI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
 
 export async function GET() {
   if (!(await puoOperare())) {
@@ -37,38 +36,14 @@ export async function GET() {
         .catch(() => []),
     ]);
 
-    const oggi = new Date();
-    const inizioOggi = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate());
-    const msGiorno = 86400000;
-
-    const notifCompleanni = clientiCompleanno
-      .map((c) => {
-        if (!c.birthDate) return null;
-        const pross = prossimoCompleanno(c.birthDate, oggi);
-        const giorniMancanti = Math.round((pross.getTime() - inizioOggi.getTime()) / msGiorno);
-        if (giorniMancanti < 0 || giorniMancanti > 7) return null;
-        const giornoMese = `${pross.getDate()} ${MESI_BREVI[pross.getMonth()]}`;
-        const quando =
-          giorniMancanti === 0
-            ? "oggi"
-            : giorniMancanti === 1
-              ? "domani"
-              : `tra ${giorniMancanti} giorni`;
-        return {
-          id: `bday-${c.id}-${pross.getFullYear()}`,
-          tipo: "COMPLEANNO" as const,
-          titolo: `Compleanno ${quando}: ${c.name}`,
-          descrizione: `${giornoMese} · ${c.phoneNumber || c.email || "Apri scheda per fare gli auguri"}`,
-          timestamp: inizioOggi.toISOString(),
-          link: `/dashboard/clienti/${c.id}`,
-          isUnread: true,
-          _giorniMancanti: giorniMancanti,
-        };
-      })
-      .filter((x): x is NonNullable<typeof x> => x !== null)
-      .sort((a, b) => a._giorniMancanti - b._giorniMancanti)
-      .slice(0, 8)
-      .map(({ _giorniMancanti, ...rest }) => rest);
+    const notifCompleanni = notificheCompleanni(
+      clientiCompleanno.map((c) => ({
+        id: c.id,
+        nome: c.name,
+        contatto: c.phoneNumber || c.email,
+        nascita: c.birthDate,
+      })),
+    );
 
     const notifPrenotazioni = reservations.map((r) => ({
       id: `res-${r.id}`,
@@ -94,7 +69,8 @@ export async function GET() {
     const attivita = [...notifPrenotazioni, ...notifAsporto].sort(
       (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
     );
-    const all = [...notifCompleanni, ...attivita];
+    const festivita = await getProssimeFestivitaTavoly(7).catch(() => []);
+    const all = [...notificheFestivita(festivita), ...notifCompleanni, ...attivita];
 
     // Riepilogo giornaliero compleanni su Telegram (se attivo, max 1 volta al giorno)
     notifyStaffUpcomingBirthdays().catch(() => null);

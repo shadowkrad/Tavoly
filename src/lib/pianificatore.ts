@@ -13,8 +13,9 @@ export function avviaPianificatore(): void {
 
   const giro = async () => {
     try {
-      const { notifyStaffUpcomingBirthdays } = await import("@/lib/telegram-staff");
+      const { notifyStaffUpcomingBirthdays, notifyStaffFestivitaDaConfigurare } = await import("@/lib/telegram-staff");
       await notifyStaffUpcomingBirthdays();
+      await notifyStaffFestivitaDaConfigurare();
     } catch (err) {
       console.error("[Pianificatore] Errore giro compleanni:", err);
     }

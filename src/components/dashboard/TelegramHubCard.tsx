@@ -18,6 +18,7 @@ export interface TelegramPrefsData {
   compleanni: boolean;
   cancellazioni: boolean;
   buoniPremi: boolean;
+  festivita: boolean;
 }
 
 const DEFAULT_PREFS: TelegramPrefsData = {
@@ -27,6 +28,7 @@ const DEFAULT_PREFS: TelegramPrefsData = {
   compleanni: true,
   cancellazioni: true,
   buoniPremi: true,
+  festivita: true,
 };
 
 /**
@@ -70,6 +72,11 @@ export default function TelegramHubCard({
       key: "cancellazioni",
       titolo: "Notifiche Disdette / Cancellazioni",
       desc: "Avvisa subito lo staff quando una prenotazione tavolo viene annullata.",
+    },
+    {
+      key: "festivita",
+      titolo: "Festività da configurare",
+      desc: "Avvisa quando sta arrivando una festività per cui non hai ancora scelto se restare aperti o chiusi.",
     },
     {
       key: "buoniPremi",
