@@ -19,9 +19,11 @@ import {
   Clock3,
 } from "lucide-react";
 import { BookingItem, BookingTableOption } from "./BookingsManagementView";
+import { BlocchiDelGiorno, type Blocco } from "./BlocchiOrario";
 import { CustomerProfileMapItem } from "@/components/ReservationsList";
 
 interface ReservationsTimelineViewProps {
+  blocchi?: Blocco[];
   reservations: BookingItem[];
   tables: BookingTableOption[];
   customerProfiles: Record<string, CustomerProfileMapItem>;
@@ -104,6 +106,7 @@ export function ReservationsTimelineView({
   reservations,
   tables,
   customerProfiles,
+  blocchi = [],
   onSelectReservation,
   onOpenNewModal,
 }: ReservationsTimelineViewProps) {
@@ -115,6 +118,20 @@ export function ReservationsTimelineView({
   }, []);
 
   // Modalità Giorno o Settimana
+  // Fasce chiuse dal titolare (solo avviso visivo: lo staff può sempre prenotare)
+  const slotBloccato = (giorno: string, slot: string): boolean => {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(slot);
+    if (!m) return false;
+    const t = Number(m[1]) * 60 + Number(m[2]);
+    return blocchi.some((b) => {
+      if (b.data !== giorno) return false;
+      if (!b.oraInizio || !b.oraFine) return true;
+      const [h1, m1] = b.oraInizio.split(":").map(Number);
+      const [h2, m2] = b.oraFine.split(":").map(Number);
+      return t >= h1 * 60 + m1 && t < h2 * 60 + m2;
+    });
+  };
+
   const [subMode, setSubMode] = useState<TimelineSubMode>("GIORNO");
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
 
@@ -440,6 +457,8 @@ export function ReservationsTimelineView({
 
       {/* SUB-VIEW: GRIGLIA GIORNO (TIMELINE TAVOLI / FASCE ORARIE) */}
       {subMode === "GIORNO" && (
+        <div className="space-y-3">
+        <BlocchiDelGiorno blocchi={blocchi} giorno={parseYMD(selectedDate)} />
         <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden">
           <div className="overflow-x-auto [scrollbar-width:thin]">
             <table className="w-full border-collapse min-w-[700px]">
@@ -485,13 +504,18 @@ export function ReservationsTimelineView({
               <tbody className="divide-y divide-slate-100 text-xs">
                 {activeTimeSlots.map((slot, slotIdx) => {
                   const isLunchEnd = slot === "15:30" && shiftFilter === "TUTTI";
+                  const bloccata = slotBloccato(selectedDate, slot);
                   return (
                     <React.Fragment key={slot}>
-                      <tr className="hover:bg-slate-50/50 transition-colors">
+                      <tr
+                        className="hover:bg-slate-50/50 transition-colors"
+                        style={bloccata ? { backgroundImage: "repeating-linear-gradient(135deg, rgba(100,116,139,0.14) 0 6px, transparent 6px 12px)" } : undefined}
+                        title={bloccata ? "Fascia bloccata: online non si prenota (lo staff sì)" : undefined}
+                      >
                         {/* Colonna Orario a sinistra sticky */}
                         <td className="p-2.5 font-bold text-slate-700 sticky left-0 bg-white z-10 border-r border-slate-200 flex items-center gap-1.5 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.05)]">
                           <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span>{slot}</span>
+                          <span>{slot}</span>{bloccata && <span title="Fascia bloccata">⛔</span>}
                         </td>
 
                         {/* Celle dei tavoli */}
@@ -573,6 +597,7 @@ export function ReservationsTimelineView({
             </table>
           </div>
         </div>
+        </div>
       )}
 
       {/* SUB-VIEW: AGENDA SETTIMANALE (7 GIORNI) */}
@@ -611,6 +636,7 @@ export function ReservationsTimelineView({
               >
                 {/* Giorno Header */}
                 <div className="pb-2.5 border-b border-slate-100">
+                  <BlocchiDelGiorno blocchi={blocchi} giorno={d} />
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-black text-slate-900 capitalize">
                       {d.toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" })}

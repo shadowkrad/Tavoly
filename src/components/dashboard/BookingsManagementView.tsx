@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useTransition, useMemo } from "react";
-import BlocchiOrario from "@/components/dashboard/BlocchiOrario";
+import BlocchiOrario, { useBlocchiVisibili } from "@/components/dashboard/BlocchiOrario";
 import {
   CalendarDays,
   Clock,
@@ -146,6 +146,7 @@ export function BookingsManagementView({
   // Stati di filtro data
   const [dateMode, setDateMode] = useState<DateMode>("TODAY");
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
+  const [blocchiOrario, ricaricaBlocchi] = useBlocchiVisibili();
 
   // Ricerca testuale & Stato
   const [searchQuery, setSearchQuery] = useState("");
@@ -360,6 +361,7 @@ export function BookingsManagementView({
 
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
           <BlocchiOrario
+            onCambiato={ricaricaBlocchi}
             etichetta="Blocca prenotazioni"
             spiegazione="Nel periodo indicato i clienti non potranno prenotare un tavolo online."
           />
@@ -408,6 +410,7 @@ export function BookingsManagementView({
           reservations={initialReservations}
           tables={tables}
           customerProfiles={customerProfiles}
+          blocchi={blocchiOrario}
           onSelectReservation={(r) => setDetailReservation(r)}
           onOpenNewModal={(params) => {
             setNewReservationParams(params || null);
