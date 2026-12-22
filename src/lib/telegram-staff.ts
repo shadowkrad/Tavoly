@@ -6,6 +6,8 @@ export interface TelegramNotifichePrefs {
   comande: boolean;
   asporto: boolean;
   compleanni: boolean;
+  cancellazioni: boolean;
+  buoniPremi: boolean;
 }
 
 export const DEFAULT_TELEGRAM_PREFS: TelegramNotifichePrefs = {
@@ -13,6 +15,8 @@ export const DEFAULT_TELEGRAM_PREFS: TelegramNotifichePrefs = {
   comande: true,
   asporto: true,
   compleanni: true,
+  cancellazioni: true,
+  buoniPremi: true,
 };
 
 const PREFS_KEY = "telegram_notifiche_prefs";
@@ -29,6 +33,8 @@ export async function leggiPreferenzeTelegram(): Promise<TelegramNotifichePrefs>
       comande: parsed?.comande !== false,
       asporto: parsed?.asporto !== false,
       compleanni: parsed?.compleanni !== false,
+      cancellazioni: parsed?.cancellazioni !== false,
+      buoniPremi: parsed?.buoniPremi !== false,
     };
   } catch {
     return { ...DEFAULT_TELEGRAM_PREFS };
@@ -250,5 +256,55 @@ export async function notifyStaffUpcomingBirthdays(): Promise<void> {
     }
   } catch (err) {
     console.error("[Telegram Staff] Errore notifica compleanni:", err);
+  }
+}
+
+/**
+ * Notifica su Telegram quando una prenotazione tavolo viene annullata.
+ */
+export async function notifyStaffCancelledReservation(params: {
+  customerName: string;
+  phoneNumber?: string | null;
+  date: string | Date;
+  timeSlot: string;
+  guestCount: number;
+}): Promise<void> {
+  try {
+    const prefs = await leggiPreferenzeTelegram();
+    if (!prefs.cancellazioni) return;
+    const dateObj = typeof params.date === "string" ? new Date(params.date) : params.date;
+    const formattedDate = !isNaN(dateObj.getTime())
+      ? dateObj.toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "long" })
+      : String(params.date);
+    const phoneLine = params.phoneNumber ? `\n📞 <b>Telefono:</b> ${params.phoneNumber}` : "";
+    const msg = `❌ <b>PRENOTAZIONE ANNULLATA</b>
+👤 <b>Ospite:</b> ${params.customerName}${phoneLine}
+🗓️ <b>Data:</b> ${formattedDate}
+⏰ <b>Orario / Turno:</b> ${params.timeSlot}
+👥 <b>Coperti:</b> ${params.guestCount} persone`;
+    await sendStaffTelegramMessage(msg);
+  } catch (err) {
+    console.error("[Telegram Staff] Errore notifica annullamento:", err);
+  }
+}
+
+/**
+ * Notifica su Telegram quando viene riscattato un premio fedeltà o utilizzato un buono in cassa.
+ */
+export async function notifyStaffVoucherOrReward(params: {
+  tipo: "PREMIO" | "BUONO";
+  titolo: string;
+  dettaglio: string;
+  clienteNome?: string | null;
+}): Promise<void> {
+  try {
+    const prefs = await leggiPreferenzeTelegram();
+    if (!prefs.buoniPremi) return;
+    const icona = params.tipo === "PREMIO" ? "🏆" : "🎁";
+    const clienteLine = params.clienteNome ? `\n👤 <b>Cliente:</b> ${params.clienteNome}` : "";
+    const msg = `${icona} <b>${params.titolo}</b>${clienteLine}\n📋 ${params.dettaglio}`;
+    await sendStaffTelegramMessage(msg);
+  } catch (err) {
+    console.error("[Telegram Staff] Errore notifica buono/premio:", err);
   }
 }

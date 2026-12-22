@@ -309,6 +309,8 @@ export default function TavolyImpostazioniPage() {
     comande: true,
     asporto: true,
     compleanni: true,
+    cancellazioni: true,
+    buoniPremi: true,
   });
 
   const [fidelitySettings, setFidelitySettings] = useState<FidelitySettingsData>({

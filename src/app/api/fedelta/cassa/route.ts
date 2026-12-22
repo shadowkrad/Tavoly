@@ -144,6 +144,12 @@ export async function POST(req: NextRequest) {
     }
 
     const r = await riscattaPremio(dati.clienteId, dati.premioId, operatore);
+    const { notifyStaffVoucherOrReward } = await import("@/lib/telegram-staff");
+    notifyStaffVoucherOrReward({
+      tipo: "PREMIO",
+      titolo: "PREMIO FEDELTÀ RISCATTATO",
+      dettaglio: `${r.premio.name}${r.buono?.codice ? ` · Buono ${r.buono.codice}` : ""} (Saldo residuo: ${r.saldo} pt)`,
+    }).catch(() => null);
     return NextResponse.json({ success: true, premio: r.premio, saldo: r.saldo, buono: r.buono });
   } catch (e: any) {
     return NextResponse.json({ error: e?.message || "Operazione non riuscita" }, { status: 400 });
