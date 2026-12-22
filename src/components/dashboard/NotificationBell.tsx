@@ -6,6 +6,7 @@ import {
   Bell,
   UtensilsCrossed,
   ShoppingBag,
+  Cake,
   RotateCw,
   X,
   Check,
@@ -14,7 +15,7 @@ import {
 
 export interface NotificaItem {
   id: string;
-  tipo: "PRENOTAZIONE" | "ASPORTO" | "INFO";
+  tipo: "PRENOTAZIONE" | "ASPORTO" | "COMPLEANNO" | "INFO";
   titolo: string;
   descrizione: string;
   timestamp: string;
@@ -71,7 +72,7 @@ export default function NotificationBell({ placement = "sidebar", dark = false }
   const [open, setOpen] = useState(false);
   const [notifiche, setNotifiche] = useState<NotificaItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [filter, setFilter] = useState<"ALL" | "PRENOTAZIONE" | "ASPORTO">("ALL");
+  const [filter, setFilter] = useState<"ALL" | "PRENOTAZIONE" | "ASPORTO" | "COMPLEANNO">("ALL");
   const [isLoading, setIsLoading] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
 
@@ -231,6 +232,7 @@ export default function NotificationBell({ placement = "sidebar", dark = false }
                 { key: "ALL", label: "Tutte" },
                 { key: "PRENOTAZIONE", label: "🍽️ Prenotazioni" },
                 { key: "ASPORTO", label: "🛍️ Asporto" },
+                { key: "COMPLEANNO", label: "🎂 Compleanni" },
               ].map((t) => (
                 <button
                   key={t.key}
@@ -257,6 +259,7 @@ export default function NotificationBell({ placement = "sidebar", dark = false }
               ) : (
                 filtered.map((item) => {
                   const isBooking = item.tipo === "PRENOTAZIONE";
+                  const isBirthday = item.tipo === "COMPLEANNO";
                   return (
                     <Link
                       key={item.id}
@@ -272,12 +275,16 @@ export default function NotificationBell({ placement = "sidebar", dark = false }
                       <div className="flex items-start gap-3">
                         <div
                           className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-sm mt-0.5 border shadow-2xs ${
-                            isBooking
-                              ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                              : "bg-amber-50 border-amber-200 text-amber-800"
+                            isBirthday
+                              ? "bg-pink-50 border-pink-200 text-pink-700"
+                              : isBooking
+                                ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                                : "bg-amber-50 border-amber-200 text-amber-800"
                           }`}
                         >
-                          {isBooking ? (
+                          {isBirthday ? (
+                            <Cake className="w-4 h-4 text-pink-600" />
+                          ) : isBooking ? (
                             <UtensilsCrossed className="w-4 h-4 text-emerald-700" />
                           ) : (
                             <ShoppingBag className="w-4 h-4 text-amber-700" />
