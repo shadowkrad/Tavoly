@@ -15,6 +15,9 @@ export interface BloccoOrario {
   operatoreId: string | null; // null = per tutti
 }
 
+/** Durata media di un tavolo: una prenotazione che finirebbe dentro un blocco non viene accettata. */
+export const DURATA_TAVOLO_MIN = 90;
+
 const RE_DATA = /^\d{4}-\d{2}-\d{2}$/;
 const RE_ORA = /^([01]?\d|2[0-3]):[0-5]\d$/;
 

@@ -42,7 +42,7 @@ export async function logoutStaffAction() {
 }
 
 // --- PUBLIC BOOKING ACTION ---
-export async function createPublicReservationAction(formData: FormData) {
+export async function createPublicReservationAction(formData: FormData, opzioni?: { staff?: boolean }) {
   const dateStr = (formData.get("date") as string) || new Date().toISOString().split("T")[0];
   const tableId = (formData.get("tableId") as string) || null;
 
@@ -74,11 +74,14 @@ export async function createPublicReservationAction(formData: FormData) {
   }
 
   // Blocchi orario (pause, imprevisti...): in quella fascia non si prenota
-  const { trovaBlocco, inMinuti, messaggioBlocco } = await import("@/lib/blocchi-orario");
-  const minutiSlot = inMinuti(timeSlot);
-  if (minutiSlot !== null) {
-    const blocco = await trovaBlocco(date, minutiSlot, minutiSlot + 1, null);
-    if (blocco) return { success: false, error: messaggioBlocco(blocco) };
+  // (solo per i clienti dal sito: lo staff può sempre inserire una prenotazione)
+  if (!opzioni?.staff) {
+    const { trovaBlocco, inMinuti, messaggioBlocco, DURATA_TAVOLO_MIN } = await import("@/lib/blocchi-orario");
+    const minutiSlot = inMinuti(timeSlot);
+    if (minutiSlot !== null) {
+      const blocco = await trovaBlocco(date, minutiSlot, minutiSlot + DURATA_TAVOLO_MIN, null);
+      if (blocco) return { success: false, error: messaggioBlocco(blocco) };
+    }
   }
 
   try {
@@ -177,7 +180,7 @@ export async function createPublicReservationAction(formData: FormData) {
 // Alias for modal compatibility
 export async function createReservation(formData: FormData) {
   await soloOperativo();
-  return createPublicReservationAction(formData);
+  return createPublicReservationAction(formData, { staff: true });
 }
 
 // --- STAFF TABLE & CANVAS ACTIONS ---
