@@ -2,10 +2,13 @@
 
 ## Novità della Versione 1.3.3 (Patch)
 
-### 🎂 Compleanni prossimi e avvisi PWA nella campanella
-- Nella campanella in alto ora compaiono automaticamente i clienti che compiono gli anni **oggi o nei prossimi 7 giorni**, con scheda dedicata **«🎂 Compleanni»** e collegamento diretto alla scheda cliente per inviare gli auguri.
-- Aggiunta la conferma per attivare le **notifiche di sistema sul dispositivo** quando la PWA è aperta (`Attiva avvisi sul dispositivo`).
-- Aggiunti in **Impostazioni → Telegram** gli interruttori separati per **Prenotazioni tavolo**, **Comande ai tavoli**, **Asporto**, **Compleanni prossimi (7 giorni)**, **Disdette / Cancellazioni** e **Buoni & Premi riscattati**.
+### 🎂 Compleanni e avvisi sul telefono
+- Nella campanella in alto compaiono i clienti che compiono gli anni **oggi o nei prossimi 7 giorni**, nella scheda **«🎂 Compleanni»**, con il collegamento alla scheda cliente per fare gli auguri.
+- **Riepilogo su Telegram all'apertura**: ogni giorno, all'orario di apertura del locale (tenendo conto di orari settimanali, ferie e aperture speciali), arriva nel gruppo dello staff un solo messaggio con i compleanni dei prossimi 7 giorni. Parte da solo, anche se nessuno ha l'app aperta; nei giorni di chiusura non viene mandato.
+- Sul telefono puoi attivare gli **avvisi** (bottone «Attiva» nella campanella): compaiono mentre l'app è aperta.
+- In **Impostazioni → Telegram** ci sono gli interruttori per scegliere cosa ricevere: prenotazioni tavolo, comande ai tavoli, asporto, compleanni, disdette e buoni o premi riscattati.
+- Arrivano due nuovi avvisi su Telegram: **prenotazione annullata** (anche dalla modifica completa) e **buono o premio usato in cassa**.
+- I nomi dei clienti con simboli speciali (per esempio «&» o «<») non fanno più perdere gli avvisi su Telegram.
 
 ---
 

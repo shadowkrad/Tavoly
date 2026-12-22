@@ -357,6 +357,7 @@ export async function createWalkInAction(tableId: string, guestCount: number) {
 export async function updateReservationStatus(reservationId: string, status: string) {
   await soloOperativo();
   try {
+    const statoPrima = (await prisma.reservation.findUnique({ where: { id: reservationId }, select: { status: true } }))?.status;
     const res = await prisma.reservation.update({
       where: { id: reservationId },
       data: { status },
@@ -381,7 +382,7 @@ export async function updateReservationStatus(reservationId: string, status: str
       });
     }
 
-    if (status === "ANNULLATA") {
+    if (status === "ANNULLATA" && statoPrima !== "ANNULLATA") {
       const { notifyStaffCancelledReservation } = await import("@/lib/telegram-staff");
       notifyStaffCancelledReservation({
         customerName: res.customerName,
@@ -513,6 +514,17 @@ export async function updateReservationDetailsAction(
         where: { id: existing.tableId },
         data: { status: "LIBERO", seatedCount: 0 },
       });
+    }
+
+    if (updated.status === "ANNULLATA" && existing.status !== "ANNULLATA") {
+      const { notifyStaffCancelledReservation } = await import("@/lib/telegram-staff");
+      notifyStaffCancelledReservation({
+        customerName: updated.customerName,
+        phoneNumber: updated.phoneNumber,
+        date: updated.date,
+        timeSlot: updated.timeSlot,
+        guestCount: updated.guestCount,
+      }).catch(() => null);
     }
 
     revalidatePath("/dashboard");

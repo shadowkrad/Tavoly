@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { prossimoCompleanno } from "@/lib/compleanni";
+import { risolviStatoGiornoTavoly } from "@/lib/festivita-italiane";
 
 export interface TelegramNotifichePrefs {
   prenotazioni: boolean;
@@ -22,6 +23,11 @@ export const DEFAULT_TELEGRAM_PREFS: TelegramNotifichePrefs = {
 const PREFS_KEY = "telegram_notifiche_prefs";
 const COMPLEANNI_LAST_DAY_KEY = "telegram_compleanni_ultimo_giorno";
 const MESI_BREVI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
+
+/** Protegge i simboli speciali (&, <, >) dei testi inseriti dai clienti: Telegram in modalità HTML altrimenti rifiuta l'avviso. */
+function esc(v: string | number | null | undefined): string {
+  return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
 
 export async function leggiPreferenzeTelegram(): Promise<TelegramNotifichePrefs> {
   try {
@@ -109,17 +115,17 @@ export async function notifyStaffNewTableOrder(params: {
     if (params.items && params.items.length > 0) {
       itemsText = params.items
         .map((it) => {
-          const line = `  • <b>${it.quantity}x</b> ${it.name}`;
-          const note = it.notes ? `\n    <i>↳ Note: ${it.notes}</i>` : "";
+          const line = `  • <b>${it.quantity}x</b> ${esc(it.name)}`;
+          const note = it.notes ? `\n    <i>↳ Note: ${esc(it.notes)}</i>` : "";
           return line + note;
         })
         .join("\n");
     }
 
-    const waiterLine = params.waiterName ? `\n👤 <b>Cameriere:</b> ${params.waiterName}` : "";
-    const notesLine = params.notes ? `\n📝 <b>Note Comanda:</b> ${params.notes}` : "";
+    const waiterLine = params.waiterName ? `\n👤 <b>Cameriere:</b> ${esc(params.waiterName)}` : "";
+    const notesLine = params.notes ? `\n📝 <b>Note Comanda:</b> ${esc(params.notes)}` : "";
 
-    const message = `🍕 <b>NUOVA COMANDA — TAVOLO ${params.tableNumber.toUpperCase()}</b>
+    const message = `🍕 <b>NUOVA COMANDA — TAVOLO ${esc(params.tableNumber.toUpperCase())}</b>
 ⏰ <b>Orario:</b> ${nowStr}
 👥 <b>Coperti:</b> ${params.coverCount}${waiterLine}
 
@@ -151,15 +157,15 @@ export async function notifyStaffNewTakeawayOrder(params: {
     const prefs = await leggiPreferenzeTelegram();
     if (!prefs.asporto) return;
     const payBadge = params.paymentStatus === "PAGATO" ? "✅ PAGATO" : "💳 DA INCASSARE AL RITIRO";
-    const notesLine = params.notes ? `\n📝 <b>Note Cliente:</b> ${params.notes}` : "";
+    const notesLine = params.notes ? `\n📝 <b>Note Cliente:</b> ${esc(params.notes)}` : "";
 
     const message = `🥡 <b>NUOVO ORDINE DA ASPORTO</b>
-👤 <b>Cliente:</b> ${params.customerName}
-📞 <b>Telefono:</b> ${params.phoneNumber}
-📅 <b>Ritiro:</b> ${params.pickupDate} alle ⏰ <b>${params.pickupTime}</b>
+👤 <b>Cliente:</b> ${esc(params.customerName)}
+📞 <b>Telefono:</b> ${esc(params.phoneNumber)}
+📅 <b>Ritiro:</b> ${esc(params.pickupDate)} alle ⏰ <b>${esc(params.pickupTime)}</b>
 
 📋 <b>RIEPILOGO PIATTI:</b>
-${params.itemsSummary}${notesLine}
+${esc(params.itemsSummary)}${notesLine}
 
 💰 <b>Totale:</b> € ${params.totalAmount.toFixed(2)} (${payBadge})`;
 
@@ -189,14 +195,14 @@ export async function notifyStaffNewReservation(params: {
       ? dateObj.toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "long" })
       : String(params.date);
 
-    const tableLine = params.tableName ? `\n🪑 <b>Tavolo Assegnato:</b> ${params.tableName}` : "";
-    const notesLine = params.notes ? `\n📝 <b>Note:</b> ${params.notes}` : "";
+    const tableLine = params.tableName ? `\n🪑 <b>Tavolo Assegnato:</b> ${esc(params.tableName)}` : "";
+    const notesLine = params.notes ? `\n📝 <b>Note:</b> ${esc(params.notes)}` : "";
 
     const message = `📅 <b>NUOVA PRENOTAZIONE TAVOLO</b>
-👤 <b>Ospite:</b> ${params.customerName}
-📞 <b>Telefono:</b> ${params.phoneNumber}
+👤 <b>Ospite:</b> ${esc(params.customerName)}
+📞 <b>Telefono:</b> ${esc(params.phoneNumber)}
 🗓️ <b>Data:</b> ${formattedDate}
-⏰ <b>Orario / Turno:</b> ${params.timeSlot}
+⏰ <b>Orario / Turno:</b> ${esc(params.timeSlot)}
 👥 <b>Coperti:</b> ${params.guestCount} persone${tableLine}${notesLine}`;
 
     await sendStaffTelegramMessage(message);
@@ -205,19 +211,75 @@ export async function notifyStaffNewReservation(params: {
   }
 }
 
+/** Data e ora di adesso in Italia (il server può avere un altro fuso): giorno "YYYY-MM-DD" e minuti dall'inizio della giornata. */
+function adessoInItalia(): { giorno: string; minuti: number } {
+  const parti = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Europe/Rome",
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hour12: false,
+  }).formatToParts(new Date());
+  const v = (t: string) => parti.find((x) => x.type === t)?.value || "00";
+  return { giorno: `${v("year")}-${v("month")}-${v("day")}`, minuti: (Number(v("hour")) % 24) * 60 + Number(v("minute")) };
+}
+
+function inMinuti(hhmm?: string | null): number | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || "");
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+}
+
+let ultimoTentativoCompleanni = 0;
+
 /**
- * Riepilogo giornaliero su Telegram dei compleanni prossimi (oggi e prossimi 7 giorni).
- * Invia al massimo una volta al giorno (chiave LocalSetting).
+ * Riepilogo dei compleanni prossimi (oggi e prossimi 7 giorni) su Telegram, mandato UNA volta al giorno
+ * all'orario di apertura del locale (orari settimanali, ferie ed aperture speciali comprese).
+ * Chi lo chiama (pianificatore del server o campanella) può farlo quando vuole: prima dell'apertura,
+ * a locale chiuso o a riepilogo già mandato non succede nulla. Il giorno viene "prenotato" prima dell'invio,
+ * così due chiamate insieme non mandano due messaggi; se l'invio fallisce si riprova dopo qualche minuto.
  */
 export async function notifyStaffUpcomingBirthdays(): Promise<void> {
   try {
     const prefs = await leggiPreferenzeTelegram();
     if (!prefs.compleanni) return;
 
-    const oggi = new Date();
-    const oggiStr = oggi.toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+    const { giorno: oggiStr, minuti } = adessoInItalia();
     const lastRow = await prisma.localSetting.findUnique({ where: { key: COMPLEANNI_LAST_DAY_KEY } });
     if (lastRow?.value === oggiStr) return;
+
+    // Orario di apertura di oggi: a locale chiuso non si manda nulla
+    const stato = await risolviStatoGiornoTavoly(oggiStr);
+    if (!stato.isLavorativo) return;
+    const apertura = inMinuti(stato.oraInizio);
+    if (apertura === null || minuti < apertura) return;
+    const chiusura = inMinuti(stato.oraFine);
+    if (chiusura !== null && chiusura > apertura && minuti >= chiusura) return;
+
+    // Dopo un invio non riuscito si aspetta qualche minuto prima di riprovare
+    if (Date.now() - ultimoTentativoCompleanni < 10 * 60 * 1000) return;
+
+    // Prenota la giornata: solo chi riesce a scrivere il giorno di oggi manda il messaggio
+    const precedente = lastRow?.value ?? null;
+    let prenotato = false;
+    if (lastRow) {
+      const r = await prisma.localSetting.updateMany({
+        where: { key: COMPLEANNI_LAST_DAY_KEY, NOT: { value: oggiStr } },
+        data: { value: oggiStr },
+      });
+      prenotato = r.count === 1;
+    } else {
+      try {
+        await prisma.localSetting.create({ data: { key: COMPLEANNI_LAST_DAY_KEY, value: oggiStr } });
+        prenotato = true;
+      } catch {
+        prenotato = false;
+      }
+    }
+    if (!prenotato) return;
+
+    const sblocca = async () => {
+      await prisma.localSetting
+        .updateMany({ where: { key: COMPLEANNI_LAST_DAY_KEY }, data: { value: precedente ?? "" } })
+        .catch(() => null);
+    };
 
     const clienti = await prisma.customerProfile.findMany({
       where: {
@@ -227,32 +289,32 @@ export async function notifyStaffUpcomingBirthdays(): Promise<void> {
       select: { name: true, phoneNumber: true, birthDate: true },
     });
 
-    const inizioOggi = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate());
+    // "Oggi" secondo l'orario italiano (le componenti locali coincidono con quelle di Roma)
+    const [ay, am, ad] = oggiStr.split("-").map(Number);
+    const oggi = new Date(ay, am - 1, ad);
     const msGiorno = 86400000;
 
     const prossimi = clienti
       .map((c) => {
         if (!c.birthDate) return null;
         const pross = prossimoCompleanno(c.birthDate, oggi);
-        const giorni = Math.round((pross.getTime() - inizioOggi.getTime()) / msGiorno);
+        const giorni = Math.round((pross.getTime() - oggi.getTime()) / msGiorno);
         if (giorni < 0 || giorni > 7) return null;
         const giornoMese = `${pross.getDate()} ${MESI_BREVI[pross.getMonth()]}`;
         const quando = giorni === 0 ? "OGGI" : giorni === 1 ? "domani" : `tra ${giorni} giorni`;
-        return { giorni, line: `  • <b>${c.name}</b> — ${quando} (${giornoMese})${c.phoneNumber ? ` · ${c.phoneNumber}` : ""}` };
+        return { giorni, line: `  • <b>${esc(c.name)}</b> — ${quando} (${giornoMese})${c.phoneNumber ? ` · ${esc(c.phoneNumber)}` : ""}` };
       })
       .filter((x): x is NonNullable<typeof x> => x !== null)
       .sort((a, b) => a.giorni - b.giorni);
 
+    // Niente compleanni: la giornata resta chiusa, nessun messaggio
     if (prossimi.length === 0) return;
 
     const msg = `🎂 <b>COMPLEANNI PROSSIMI (7 GIORNI)</b>\n\n${prossimi.slice(0, 12).map((p) => p.line).join("\n")}\n\n👉 Apri il gestionale per inviare gli auguri o il Buono Compleanno.`;
     const sent = await sendStaffTelegramMessage(msg);
-    if (sent.ok) {
-      await prisma.localSetting.upsert({
-        where: { key: COMPLEANNI_LAST_DAY_KEY },
-        create: { key: COMPLEANNI_LAST_DAY_KEY, value: oggiStr },
-        update: { value: oggiStr },
-      });
+    if (!sent.ok) {
+      ultimoTentativoCompleanni = Date.now();
+      await sblocca();
     }
   } catch (err) {
     console.error("[Telegram Staff] Errore notifica compleanni:", err);
@@ -276,11 +338,11 @@ export async function notifyStaffCancelledReservation(params: {
     const formattedDate = !isNaN(dateObj.getTime())
       ? dateObj.toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "long" })
       : String(params.date);
-    const phoneLine = params.phoneNumber ? `\n📞 <b>Telefono:</b> ${params.phoneNumber}` : "";
+    const phoneLine = params.phoneNumber ? `\n📞 <b>Telefono:</b> ${esc(params.phoneNumber)}` : "";
     const msg = `❌ <b>PRENOTAZIONE ANNULLATA</b>
-👤 <b>Ospite:</b> ${params.customerName}${phoneLine}
+👤 <b>Ospite:</b> ${esc(params.customerName)}${phoneLine}
 🗓️ <b>Data:</b> ${formattedDate}
-⏰ <b>Orario / Turno:</b> ${params.timeSlot}
+⏰ <b>Orario / Turno:</b> ${esc(params.timeSlot)}
 👥 <b>Coperti:</b> ${params.guestCount} persone`;
     await sendStaffTelegramMessage(msg);
   } catch (err) {
@@ -301,8 +363,8 @@ export async function notifyStaffVoucherOrReward(params: {
     const prefs = await leggiPreferenzeTelegram();
     if (!prefs.buoniPremi) return;
     const icona = params.tipo === "PREMIO" ? "🏆" : "🎁";
-    const clienteLine = params.clienteNome ? `\n👤 <b>Cliente:</b> ${params.clienteNome}` : "";
-    const msg = `${icona} <b>${params.titolo}</b>${clienteLine}\n📋 ${params.dettaglio}`;
+    const clienteLine = params.clienteNome ? `\n👤 <b>Cliente:</b> ${esc(params.clienteNome)}` : "";
+    const msg = `${icona} <b>${esc(params.titolo)}</b>${clienteLine}\n📋 ${esc(params.dettaglio)}`;
     await sendStaffTelegramMessage(msg);
   } catch (err) {
     console.error("[Telegram Staff] Errore notifica buono/premio:", err);

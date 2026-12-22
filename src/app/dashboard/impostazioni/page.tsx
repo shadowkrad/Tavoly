@@ -1111,15 +1111,23 @@ export default function TavolyImpostazioniPage() {
             hub={telegramHub}
             prefs={telegramPrefs}
             onTogglePref={(key, nextVal) => {
+              const precedenti = telegramPrefs;
               const updated = { ...telegramPrefs, [key]: nextVal };
               setTelegramPrefs(updated);
+              const annulla = () => {
+                setTelegramPrefs(precedenti);
+                setFeedback({ type: "error", text: "Non sono riuscito a salvare la scelta: riprova." });
+              };
               fetch("/api/impostazioni", {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ telegramPrefs: updated }),
               })
-                .then(() => setFeedback({ type: "success", text: "Preferenze notifiche Telegram salvate." }))
-                .catch(() => {});
+                .then((res) => {
+                  if (res.ok) setFeedback({ type: "success", text: "Preferenze notifiche Telegram salvate." });
+                  else annulla();
+                })
+                .catch(annulla);
             }}
           />
         </div>
