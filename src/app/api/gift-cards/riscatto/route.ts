@@ -64,6 +64,13 @@ export async function POST(req: NextRequest) {
     }
 
     const r = await usaBuono(buono.id, { importoSpesa, importoDaScalare, note, operatore });
+    const { notifyStaffVoucherOrReward } = await import("@/lib/telegram-staff");
+    notifyStaffVoucherOrReward({
+      tipo: "BUONO",
+      titolo: "BUONO UTILIZZATO IN CASSA",
+      clienteNome: scheda.intestatario,
+      dettaglio: `Codice ${buono.codice} · Sconto ${r.sconto.toFixed(2)} € (Residuo: ${r.buono.saldoResiduo.toFixed(2)} €)`,
+    }).catch(() => null);
     return NextResponse.json({
       success: true,
       codice: buono.codice,

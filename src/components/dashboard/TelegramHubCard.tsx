@@ -16,6 +16,8 @@ export interface TelegramPrefsData {
   comande: boolean;
   asporto: boolean;
   compleanni: boolean;
+  cancellazioni: boolean;
+  buoniPremi: boolean;
 }
 
 const DEFAULT_PREFS: TelegramPrefsData = {
@@ -23,6 +25,8 @@ const DEFAULT_PREFS: TelegramPrefsData = {
   comande: true,
   asporto: true,
   compleanni: true,
+  cancellazioni: true,
+  buoniPremi: true,
 };
 
 /**
@@ -61,6 +65,16 @@ export default function TelegramHubCard({
       key: "compleanni",
       titolo: "Notifiche Compleanni Prossimi (7 giorni)",
       desc: "Invia un riepilogo giornaliero automatico dei clienti che compiono gli anni oggi o entro 7 giorni.",
+    },
+    {
+      key: "cancellazioni",
+      titolo: "Notifiche Disdette / Cancellazioni",
+      desc: "Avvisa subito lo staff quando una prenotazione tavolo viene annullata.",
+    },
+    {
+      key: "buoniPremi",
+      titolo: "Notifiche Buoni & Premi Riscattati",
+      desc: "Avvisa in cassa quando viene riscattato un premio fedeltà o utilizzato un buono regalo.",
     },
   ];
 

@@ -381,6 +381,17 @@ export async function updateReservationStatus(reservationId: string, status: str
       });
     }
 
+    if (status === "ANNULLATA") {
+      const { notifyStaffCancelledReservation } = await import("@/lib/telegram-staff");
+      notifyStaffCancelledReservation({
+        customerName: res.customerName,
+        phoneNumber: res.phoneNumber,
+        date: res.date,
+        timeSlot: res.timeSlot,
+        guestCount: res.guestCount,
+      }).catch(() => null);
+    }
+
     if (status === "COMPLETATA" && res.email) {
       triggerGoogleReviewBooster({
         clientEmail: res.email,
