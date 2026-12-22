@@ -1,5 +1,12 @@
 # 🚀 Tavoly — Release Notes
 
+## Novità della Versione 1.3.3 (Patch)
+
+### 🎂 Compleanni prossimi nella campanella delle notifiche
+- Nella campanella in alto ora compaiono automaticamente i clienti che compiono gli anni **oggi o nei prossimi 7 giorni**, con scheda dedicata **«🎂 Compleanni»** e collegamento diretto alla scheda cliente per inviare gli auguri.
+
+---
+
 ## Novità della Versione 1.3.2 (Patch)
 
 ### 🎛️ «Grafica carte» e «Galleria AI» si attivano dalla console Taaaac
