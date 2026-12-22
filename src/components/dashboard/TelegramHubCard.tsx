@@ -11,12 +11,58 @@ export interface TelegramHubData {
   reminder24h: boolean;
 }
 
+export interface TelegramPrefsData {
+  prenotazioni: boolean;
+  comande: boolean;
+  asporto: boolean;
+  compleanni: boolean;
+}
+
+const DEFAULT_PREFS: TelegramPrefsData = {
+  prenotazioni: true,
+  comande: true,
+  asporto: true,
+  compleanni: true,
+};
+
 /**
  * Telegram è gestito al 100% da Taaaac Core (token, gruppo staff e invii).
- * Qui si mostra solo lo stato, senza campi da compilare.
+ * Qui si mostra lo stato e gli interruttori per scegliere quali avvisi ricevere.
  */
-export default function TelegramHubCard({ hub }: { hub: TelegramHubData | null }) {
+export default function TelegramHubCard({
+  hub,
+  prefs,
+  onTogglePref,
+}: {
+  hub: TelegramHubData | null;
+  prefs?: TelegramPrefsData | null;
+  onTogglePref?: (key: keyof TelegramPrefsData, nextVal: boolean) => void;
+}) {
   const enabled = Boolean(hub?.enabled);
+  const currentPrefs = prefs ?? DEFAULT_PREFS;
+
+  const toggleRows: Array<{ key: keyof TelegramPrefsData; titolo: string; desc: string }> = [
+    {
+      key: "prenotazioni",
+      titolo: "Notifiche Prenotazioni Tavolo",
+      desc: "Avvisa subito il gruppo staff quando arriva una nuova prenotazione.",
+    },
+    {
+      key: "comande",
+      titolo: "Notifiche Comande ai Tavoli",
+      desc: "Avvisa subito alla creazione di una nuova comanda in sala.",
+    },
+    {
+      key: "asporto",
+      titolo: "Notifiche Asporto",
+      desc: "Avvisa subito quando arriva un nuovo ordine da asporto / takeaway.",
+    },
+    {
+      key: "compleanni",
+      titolo: "Notifiche Compleanni Prossimi (7 giorni)",
+      desc: "Invia un riepilogo giornaliero automatico dei clienti che compiono gli anni oggi o entro 7 giorni.",
+    },
+  ];
 
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
@@ -28,7 +74,7 @@ export default function TelegramHubCard({ hub }: { hub: TelegramHubData | null }
           <div>
             <h3 className="text-sm font-bold text-slate-900">Notifiche Telegram</h3>
             <p className="text-xs text-slate-500 mt-0.5">
-              Gestite da Taaaac: nessun bot o codice da inserire qui.
+              Gestite da Taaaac: scegli qui sotto quali avvisi ricevere nel gruppo staff.
             </p>
           </div>
         </div>
@@ -51,9 +97,34 @@ export default function TelegramHubCard({ hub }: { hub: TelegramHubData | null }
               Bot: <span className="font-mono font-semibold">@{hub.botUsername.replace(/^@/, "")}</span>
             </li>
           )}
-          <li>{hub?.staffAlerts ? "✅" : "⏸️"} Avvisi istantanei allo staff (comande, asporto, prenotazioni)</li>
+          <li>{hub?.staffAlerts ? "✅" : "⏸️"} Canale avvisi istantanei allo staff attivo dal portale</li>
           <li>{hub?.reminder24h ? "✅" : "⏸️"} Promemoria automatico 24 ore prima</li>
         </ul>
+      )}
+
+      {onTogglePref && (
+        <div className="space-y-2.5 pt-2 border-t border-slate-100">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            Tipi di notifiche da ricevere su Telegram
+          </p>
+          {toggleRows.map((row) => (
+            <label
+              key={row.key}
+              className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition-colors"
+            >
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-bold text-slate-900">{row.titolo}</p>
+                <p className="text-[11px] text-slate-500 mt-0.5">{row.desc}</p>
+              </div>
+              <input
+                type="checkbox"
+                checked={currentPrefs[row.key]}
+                onChange={(e) => onTogglePref(row.key, e.target.checked)}
+                className="shrink-0 w-5 h-5 accent-sky-600 rounded cursor-pointer"
+              />
+            </label>
+          ))}
+        </div>
       )}
 
       <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">

@@ -1,3 +1,40 @@
+import { prisma } from "@/lib/prisma";
+import { prossimoCompleanno } from "@/lib/compleanni";
+
+export interface TelegramNotifichePrefs {
+  prenotazioni: boolean;
+  comande: boolean;
+  asporto: boolean;
+  compleanni: boolean;
+}
+
+export const DEFAULT_TELEGRAM_PREFS: TelegramNotifichePrefs = {
+  prenotazioni: true,
+  comande: true,
+  asporto: true,
+  compleanni: true,
+};
+
+const PREFS_KEY = "telegram_notifiche_prefs";
+const COMPLEANNI_LAST_DAY_KEY = "telegram_compleanni_ultimo_giorno";
+const MESI_BREVI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
+
+export async function leggiPreferenzeTelegram(): Promise<TelegramNotifichePrefs> {
+  try {
+    const row = await prisma.localSetting.findUnique({ where: { key: PREFS_KEY } });
+    if (!row?.value) return { ...DEFAULT_TELEGRAM_PREFS };
+    const parsed = JSON.parse(row.value);
+    return {
+      prenotazioni: parsed?.prenotazioni !== false,
+      comande: parsed?.comande !== false,
+      asporto: parsed?.asporto !== false,
+      compleanni: parsed?.compleanni !== false,
+    };
+  } catch {
+    return { ...DEFAULT_TELEGRAM_PREFS };
+  }
+}
+
 /**
  * Notifiche Telegram allo staff: l'invio passa SEMPRE da Taaaac Core (hub centralizzato).
  * Il modulo non conosce token né chat ID: la configurazione si gestisce dal portale Taaaac.
@@ -58,6 +95,8 @@ export async function notifyStaffNewTableOrder(params: {
   totalAmount: number;
 }): Promise<void> {
   try {
+    const prefs = await leggiPreferenzeTelegram();
+    if (!prefs.comande) return;
     const nowStr = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
 
     let itemsText = "";
@@ -103,6 +142,8 @@ export async function notifyStaffNewTakeawayOrder(params: {
   paymentStatus: string;
 }): Promise<void> {
   try {
+    const prefs = await leggiPreferenzeTelegram();
+    if (!prefs.asporto) return;
     const payBadge = params.paymentStatus === "PAGATO" ? "✅ PAGATO" : "💳 DA INCASSARE AL RITIRO";
     const notesLine = params.notes ? `\n📝 <b>Note Cliente:</b> ${params.notes}` : "";
 
@@ -135,6 +176,8 @@ export async function notifyStaffNewReservation(params: {
   tableName?: string | null;
 }): Promise<void> {
   try {
+    const prefs = await leggiPreferenzeTelegram();
+    if (!prefs.prenotazioni) return;
     const dateObj = typeof params.date === "string" ? new Date(params.date) : params.date;
     const formattedDate = !isNaN(dateObj.getTime())
       ? dateObj.toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "long" })
@@ -153,5 +196,59 @@ export async function notifyStaffNewReservation(params: {
     await sendStaffTelegramMessage(message);
   } catch (err) {
     console.error("[Telegram Staff] Errore notifica prenotazione:", err);
+  }
+}
+
+/**
+ * Riepilogo giornaliero su Telegram dei compleanni prossimi (oggi e prossimi 7 giorni).
+ * Invia al massimo una volta al giorno (chiave LocalSetting).
+ */
+export async function notifyStaffUpcomingBirthdays(): Promise<void> {
+  try {
+    const prefs = await leggiPreferenzeTelegram();
+    if (!prefs.compleanni) return;
+
+    const oggi = new Date();
+    const oggiStr = oggi.toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" });
+    const lastRow = await prisma.localSetting.findUnique({ where: { key: COMPLEANNI_LAST_DAY_KEY } });
+    if (lastRow?.value === oggiStr) return;
+
+    const clienti = await prisma.customerProfile.findMany({
+      where: {
+        birthDate: { not: null },
+        NOT: { phoneNumber: { startsWith: "CANCELLATO" } },
+      },
+      select: { name: true, phoneNumber: true, birthDate: true },
+    });
+
+    const inizioOggi = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate());
+    const msGiorno = 86400000;
+
+    const prossimi = clienti
+      .map((c) => {
+        if (!c.birthDate) return null;
+        const pross = prossimoCompleanno(c.birthDate, oggi);
+        const giorni = Math.round((pross.getTime() - inizioOggi.getTime()) / msGiorno);
+        if (giorni < 0 || giorni > 7) return null;
+        const giornoMese = `${pross.getDate()} ${MESI_BREVI[pross.getMonth()]}`;
+        const quando = giorni === 0 ? "OGGI" : giorni === 1 ? "domani" : `tra ${giorni} giorni`;
+        return { giorni, line: `  • <b>${c.name}</b> — ${quando} (${giornoMese})${c.phoneNumber ? ` · ${c.phoneNumber}` : ""}` };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null)
+      .sort((a, b) => a.giorni - b.giorni);
+
+    if (prossimi.length === 0) return;
+
+    const msg = `🎂 <b>COMPLEANNI PROSSIMI (7 GIORNI)</b>\n\n${prossimi.slice(0, 12).map((p) => p.line).join("\n")}\n\n👉 Apri il gestionale per inviare gli auguri o il Buono Compleanno.`;
+    const sent = await sendStaffTelegramMessage(msg);
+    if (sent.ok) {
+      await prisma.localSetting.upsert({
+        where: { key: COMPLEANNI_LAST_DAY_KEY },
+        create: { key: COMPLEANNI_LAST_DAY_KEY, value: oggiStr },
+        update: { value: oggiStr },
+      });
+    }
+  } catch (err) {
+    console.error("[Telegram Staff] Errore notifica compleanni:", err);
   }
 }

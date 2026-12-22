@@ -5,6 +5,7 @@
 ### 🎂 Compleanni prossimi e avvisi PWA nella campanella
 - Nella campanella in alto ora compaiono automaticamente i clienti che compiono gli anni **oggi o nei prossimi 7 giorni**, con scheda dedicata **«🎂 Compleanni»** e collegamento diretto alla scheda cliente per inviare gli auguri.
 - Aggiunta la conferma per attivare le **notifiche di sistema sul dispositivo** quando la PWA è aperta (`Attiva avvisi sul dispositivo`).
+- Aggiunti in **Impostazioni → Telegram** gli interruttori separati per **Prenotazioni tavolo**, **Comande ai tavoli**, **Asporto** e **Compleanni prossimi (7 giorni)** (con riepilogo giornaliero automatico su Telegram).
 
 ---
 

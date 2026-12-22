@@ -6,6 +6,7 @@ import { fetchTenantConfig } from "@/lib/taaaac-client";
 import { parseShowcaseConfig } from "@/lib/showcase-defaults";
 import { formatOrariSummary, OrariSettimanaliConfig } from "@/lib/orari-settimanali";
 import { applicaAnagrafica, ricavaOrariUfficiali, riallineaVetrinaSalvata } from "@/lib/anagrafica-attivita";
+import { leggiPreferenzeTelegram } from "@/lib/telegram-staff";
 
 /**
  * Telegram è gestito da Taaaac Core: qui si legge solo lo stato (mai token né chat ID).
@@ -128,6 +129,7 @@ export async function GET() {
       copertiDehors: map["coperti_dehors"] || "30",
       copertiVeranda: map["coperti_veranda"] || "20",
       telegramHub: await getTelegramHub(),
+      telegramPrefs: await leggiPreferenzeTelegram(),
       fidelitySettings: {
         enabled: map["fidelity_enabled"] === "true",
         pointsPerEuro: fidelityRules?.pointsPerEuro || 1,
@@ -174,6 +176,7 @@ export async function PUT(req: NextRequest) {
       takeawaySettings,
       showcaseConfig,
       fidelitySettings,
+      telegramPrefs,
       cenaPrimoTurno,
       cenaSecondoTurno,
       fasciaPranzo,
@@ -236,6 +239,7 @@ export async function PUT(req: NextRequest) {
       showcaseConfigStr !== undefined && { key: "showcase_config", value: showcaseConfigStr },
       fidelitySettings?.enabled !== undefined && { key: "fidelity_enabled", value: String(fidelitySettings.enabled) },
       fidelitySettings !== undefined && { key: "fidelity_rules", value: JSON.stringify(fidelitySettings) },
+      telegramPrefs !== undefined && { key: "telegram_notifiche_prefs", value: JSON.stringify(telegramPrefs) },
       cenaPrimoTurno !== undefined && { key: "turni_cena_primo", value: String(cenaPrimoTurno) },
       cenaSecondoTurno !== undefined && { key: "turni_cena_secondo", value: String(cenaSecondoTurno || "") },
       fasciaPranzo !== undefined && { key: "turni_fascia_pranzo", value: String(fasciaPranzo || "") },

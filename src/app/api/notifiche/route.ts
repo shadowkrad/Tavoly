@@ -2,6 +2,7 @@ import { puoOperare } from "@/lib/accesso";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { prossimoCompleanno } from "@/lib/compleanni";
+import { notifyStaffUpcomingBirthdays } from "@/lib/telegram-staff";
 
 export const dynamic = "force-dynamic";
 
@@ -94,6 +95,9 @@ export async function GET() {
       (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
     );
     const all = [...notifCompleanni, ...attivita];
+
+    // Riepilogo giornaliero compleanni su Telegram (se attivo, max 1 volta al giorno)
+    notifyStaffUpcomingBirthdays().catch(() => null);
 
     return NextResponse.json({ notifiche: all.slice(0, 20) });
   } catch (error) {
