@@ -7,6 +7,7 @@ import {
   UtensilsCrossed,
   ShoppingBag,
   Cake,
+  CalendarDays,
   RotateCw,
   X,
   Check,
@@ -15,7 +16,7 @@ import {
 
 export interface NotificaItem {
   id: string;
-  tipo: "PRENOTAZIONE" | "ASPORTO" | "COMPLEANNO" | "INFO";
+  tipo: "PRENOTAZIONE" | "ASPORTO" | "COMPLEANNO" | "FESTIVITA" | "INFO";
   titolo: string;
   descrizione: string;
   timestamp: string;
@@ -93,7 +94,7 @@ export default function NotificationBell({ placement = "sidebar", dark = false }
   const [open, setOpen] = useState(false);
   const [notifiche, setNotifiche] = useState<NotificaItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [filter, setFilter] = useState<"ALL" | "PRENOTAZIONE" | "ASPORTO" | "COMPLEANNO">("ALL");
+  const [filter, setFilter] = useState<"ALL" | "PRENOTAZIONE" | "ASPORTO" | "COMPLEANNO" | "FESTIVITA">("ALL");
   const [isLoading, setIsLoading] = useState(false);
   const [devicePerm, setDevicePerm] = useState<"default" | "granted" | "denied" | "unsupported">("unsupported");
   const [promptDismissed, setPromptDismissed] = useState(false);
@@ -384,6 +385,7 @@ export default function NotificationBell({ placement = "sidebar", dark = false }
                 { key: "PRENOTAZIONE", label: "🍽️ Prenotazioni" },
                 { key: "ASPORTO", label: "🛍️ Asporto" },
                 { key: "COMPLEANNO", label: "🎂 Compleanni" },
+                { key: "FESTIVITA", label: "🗓️ Festività" },
               ].map((t) => (
                 <button
                   key={t.key}
@@ -411,6 +413,7 @@ export default function NotificationBell({ placement = "sidebar", dark = false }
                 filtered.map((item) => {
                   const isBooking = item.tipo === "PRENOTAZIONE";
                   const isBirthday = item.tipo === "COMPLEANNO";
+                  const isHoliday = item.tipo === "FESTIVITA";
                   return (
                     <Link
                       key={item.id}
@@ -428,13 +431,17 @@ export default function NotificationBell({ placement = "sidebar", dark = false }
                           className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-sm mt-0.5 border shadow-2xs ${
                             isBirthday
                               ? "bg-pink-50 border-pink-200 text-pink-700"
-                              : isBooking
+                              : isHoliday
+                                ? "bg-sky-50 border-sky-200 text-sky-700"
+                                : isBooking
                                 ? "bg-emerald-50 border-emerald-200 text-emerald-800"
                                 : "bg-amber-50 border-amber-200 text-amber-800"
                           }`}
                         >
                           {isBirthday ? (
                             <Cake className="w-4 h-4 text-pink-600" />
+                          ) : isHoliday ? (
+                            <CalendarDays className="w-4 h-4 text-sky-600" />
                           ) : isBooking ? (
                             <UtensilsCrossed className="w-4 h-4 text-emerald-700" />
                           ) : (

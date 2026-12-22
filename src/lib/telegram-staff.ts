@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { prossimoCompleanno } from "@/lib/compleanni";
-import { risolviStatoGiornoTavoly } from "@/lib/festivita-italiane";
+import { risolviStatoGiornoTavoly, getProssimeFestivitaTavoly } from "@/lib/festivita-italiane";
 
 export interface TelegramNotifichePrefs {
   prenotazioni: boolean;
@@ -9,6 +9,7 @@ export interface TelegramNotifichePrefs {
   compleanni: boolean;
   cancellazioni: boolean;
   buoniPremi: boolean;
+  festivita: boolean;
 }
 
 export const DEFAULT_TELEGRAM_PREFS: TelegramNotifichePrefs = {
@@ -18,6 +19,7 @@ export const DEFAULT_TELEGRAM_PREFS: TelegramNotifichePrefs = {
   compleanni: true,
   cancellazioni: true,
   buoniPremi: true,
+  festivita: true,
 };
 
 const PREFS_KEY = "telegram_notifiche_prefs";
@@ -41,6 +43,7 @@ export async function leggiPreferenzeTelegram(): Promise<TelegramNotifichePrefs>
       compleanni: parsed?.compleanni !== false,
       cancellazioni: parsed?.cancellazioni !== false,
       buoniPremi: parsed?.buoniPremi !== false,
+      festivita: parsed?.festivita !== false,
     };
   } catch {
     return { ...DEFAULT_TELEGRAM_PREFS };
@@ -368,5 +371,51 @@ export async function notifyStaffVoucherOrReward(params: {
     await sendStaffTelegramMessage(msg);
   } catch (err) {
     console.error("[Telegram Staff] Errore notifica buono/premio:", err);
+  }
+}
+
+let ultimoTentativoFestivita = 0;
+
+/**
+ * Avviso su Telegram quando sta arrivando una festività (prossimi 7 giorni) per cui non è ancora stato scelto
+ * se restare aperti o chiusi. Ogni festività viene segnalata UNA volta sola, dalle 8 del mattino in poi.
+ */
+export async function notifyStaffFestivitaDaConfigurare(): Promise<void> {
+  try {
+    const prefs = await leggiPreferenzeTelegram();
+    if (!prefs.festivita) return;
+    if (adessoInItalia().minuti < 8 * 60) return;
+    if (Date.now() - ultimoTentativoFestivita < 10 * 60 * 1000) return;
+
+    const prossime = (await getProssimeFestivitaTavoly(7)).filter((f) => !f.haEccezione && f.giorniMancanti >= 0);
+    if (prossime.length === 0) return;
+
+    // Ogni festività si "prenota" prima dell'invio: chi non riesce a prenotarla l'ha già mandata qualcun altro
+    const nuove: typeof prossime = [];
+    for (const f of prossime) {
+      try {
+        await prisma.localSetting.create({ data: { key: `telegram_festivita_${f.data}`, value: "inviato" } });
+        nuove.push(f);
+      } catch {
+        // già segnalata
+      }
+    }
+    if (nuove.length === 0) return;
+
+    const righe = nuove.map((f) => {
+      const quando = f.giorniMancanti === 0 ? "OGGI" : f.giorniMancanti === 1 ? "domani" : `tra ${f.giorniMancanti} giorni`;
+      return `  • <b>${esc(f.nome)}</b> — ${esc(f.dataFormattata)} (${quando})`;
+    });
+    const msg = `🗓️ <b>FESTIVITÀ IN ARRIVO DA CONFIGURARE</b>\n\n${righe.join("\n")}\n\n👉 Apri Orari › Festività per scegliere se restare aperti o chiusi e con quale orario.`;
+
+    const sent = await sendStaffTelegramMessage(msg);
+    if (!sent.ok) {
+      ultimoTentativoFestivita = Date.now();
+      await prisma.localSetting
+        .deleteMany({ where: { key: { in: nuove.map((f) => `telegram_festivita_${f.data}`) } } })
+        .catch(() => null);
+    }
+  } catch (err) {
+    console.error("[Telegram Staff] Errore avviso festività:", err);
   }
 }
