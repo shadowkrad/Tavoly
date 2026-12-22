@@ -12,3 +12,11 @@ export async function onRequestError(
     await segnalaErroreRichiesta(err, request, context);
   }
 }
+
+/** Avvio del server: parte il pianificatore dei lavori automatici (riepilogo compleanni all'apertura). */
+export async function register() {
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    const { avviaPianificatore } = await import("@/lib/pianificatore");
+    avviaPianificatore();
+  }
+}
