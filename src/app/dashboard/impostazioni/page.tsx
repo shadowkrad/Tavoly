@@ -39,7 +39,7 @@ import ThermalPrinterSettingsCard from "@/components/dashboard/ThermalPrinterSet
 import { toggleKdsSettingAction } from "@/app/actions";
 import { TakeawaySettings, DEFAULT_TAKEAWAY_SETTINGS } from "@/lib/takeaway-rules";
 import ShowcaseVisualStudio from "@/components/dashboard/showcase/ShowcaseVisualStudio";
-import TelegramHubCard, { TelegramHubData } from "@/components/dashboard/TelegramHubCard";
+import TelegramHubCard, { TelegramHubData, TelegramPrefsData } from "@/components/dashboard/TelegramHubCard";
 import FidelitySettingsPanel, { FidelitySettingsData } from "@/components/dashboard/FidelitySettingsPanel";
 import OrariSettimanaliPanel from "@/components/dashboard/OrariSettimanaliPanel";
 import { OrariSettimanaliConfig, GIORNI_SETTIMANA_DEFAULT } from "@/lib/orari-settimanali";
@@ -304,6 +304,12 @@ export default function TavolyImpostazioniPage() {
   const [takeawaySavedNotice, setTakeawaySavedNotice] = useState(false);
   // Telegram & Fidelity State
   const [telegramHub, setTelegramHub] = useState<TelegramHubData | null>(null);
+  const [telegramPrefs, setTelegramPrefs] = useState<TelegramPrefsData>({
+    prenotazioni: true,
+    comande: true,
+    asporto: true,
+    compleanni: true,
+  });
 
   const [fidelitySettings, setFidelitySettings] = useState<FidelitySettingsData>({
     enabled: false,
@@ -451,6 +457,7 @@ export default function TavolyImpostazioniPage() {
       .then((data) => {
         if (data && !data.error) {
           if (data.telegramHub) setTelegramHub(data.telegramHub);
+          if (data.telegramPrefs) setTelegramPrefs(data.telegramPrefs);
           if (data.fidelitySettings) setFidelitySettings(data.fidelitySettings);
           if (data.takeawaySettings) {
             setTakeaway(data.takeawaySettings);
@@ -1098,7 +1105,21 @@ export default function TavolyImpostazioniPage() {
       {inGruppo("telegram") && titoloSezione("telegram")}
       {inGruppo("telegram") && (
         <div className="space-y-5">
-          <TelegramHubCard hub={telegramHub} />
+          <TelegramHubCard
+            hub={telegramHub}
+            prefs={telegramPrefs}
+            onTogglePref={(key, nextVal) => {
+              const updated = { ...telegramPrefs, [key]: nextVal };
+              setTelegramPrefs(updated);
+              fetch("/api/impostazioni", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ telegramPrefs: updated }),
+              })
+                .then(() => setFeedback({ type: "success", text: "Preferenze notifiche Telegram salvate." }))
+                .catch(() => {});
+            }}
+          />
         </div>
       )}
 
