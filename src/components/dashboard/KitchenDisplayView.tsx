@@ -64,6 +64,8 @@ export interface KdsOrder {
   totalAmount: number;
   createdAt: string;
   minutesWaiting: number;
+  giornoComanda?: string;
+  daGiorniPrecedenti?: boolean;
   items: KdsOrderItem[];
 }
 
@@ -473,8 +475,11 @@ export function KitchenDisplayView({
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
           {filteredOrders.map((order, index) => {
             // Calcolo urgenza timer
-            const isLate = order.minutesWaiting >= 20;
-            const isWarning = order.minutesWaiting >= 10 && order.minutesWaiting < 20;
+            // Comanda rimasta aperta da un giorno precedente: grigia, senza allarme ritardo
+            const isOld = !!order.daGiorniPrecedenti;
+            const isLate = !isOld && order.minutesWaiting >= 20;
+            const isWarning = !isOld && order.minutesWaiting >= 10 && order.minutesWaiting < 20;
+            const giornoVecchio = order.giornoComanda ? order.giornoComanda.split("-").reverse().slice(0, 2).join("/") : "";
 
             // Header color a seconda dello stato
             const isReady = order.status === "PRONTO";
@@ -484,7 +489,9 @@ export function KitchenDisplayView({
               <div
                 key={order.id}
                 className={`bg-slate-900 border rounded-3xl overflow-hidden shadow-xl flex flex-col justify-between transition-all duration-200 ${
-                  isReady
+                  isOld
+                    ? "border-slate-700 opacity-60 grayscale"
+                    : isReady
                     ? "border-emerald-500 ring-2 ring-emerald-500/30"
                     : isLate
                     ? "border-rose-500 ring-2 ring-rose-500/40 animate-pulse"
@@ -496,7 +503,9 @@ export function KitchenDisplayView({
                 {/* TESTATA DEL TICKET: NUMERO TAVOLO CUBITALE + TIMER ATTESA */}
                 <div
                   className={`p-3.5 border-b flex items-center justify-between ${
-                    isReady
+                    isOld
+                      ? "bg-slate-800 border-slate-700 text-slate-300"
+                      : isReady
                       ? "bg-emerald-950/80 border-emerald-900 text-emerald-200"
                       : isLate
                       ? "bg-rose-950/80 border-rose-900 text-rose-200"
@@ -550,7 +559,9 @@ export function KitchenDisplayView({
                   {/* TIMER ATTESA CUBITALE */}
                   <div
                     className={`px-3 py-1.5 rounded-2xl flex flex-col items-end ${
-                      isLate
+                      isOld
+                        ? "bg-slate-700 text-slate-300 font-bold"
+                        : isLate
                         ? "bg-rose-600 text-white font-black"
                         : isWarning
                         ? "bg-amber-500 text-slate-950 font-black"
@@ -559,7 +570,7 @@ export function KitchenDisplayView({
                   >
                     <div className="flex items-center gap-1 font-mono text-xs">
                       <Clock className="w-3.5 h-3.5" />
-                      <span>{order.minutesWaiting} min</span>
+                      <span>{isOld ? `del ${giornoVecchio}` : `${order.minutesWaiting} min`}</span>
                     </div>
                     {isLate && (
                       <span className="text-[9px] uppercase font-black tracking-wider">
@@ -571,6 +582,11 @@ export function KitchenDisplayView({
 
                 {/* CORPO DEL TICKET: LISTA PIATTI & VARIANTI EVIDENZIATE */}
                 <div className="p-4 space-y-3 flex-1 overflow-y-auto max-h-[320px]">
+                  {isOld && (
+                    <div className="bg-slate-700 text-slate-100 rounded-2xl p-2.5 text-xs font-bold">
+                      🕘 COMANDA DI GIORNI SCORSI ({giornoVecchio}): l&apos;hai già preparata? Se sì, chiudila con «Già fatta».
+                    </div>
+                  )}
                   <div className="space-y-2.5">
                     {order.items.map((item, iIdx) => (
                       <div
@@ -625,7 +641,18 @@ export function KitchenDisplayView({
                   >
                     <Printer className="w-4 h-4 text-amber-400" />
                   </button>
-                  {order.status === "IN_CODA" && (
+                  {isOld && (
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => handleUpdateStatus(order, order.type === "TAKEAWAY" ? "RITIRATO" : "SERVITO")}
+                      className="w-full py-3 bg-slate-200 hover:bg-white text-slate-900 font-black rounded-2xl text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-all active:scale-98"
+                    >
+                      <Check className="w-4 h-4" />
+                      <span>Già fatta ✓</span>
+                    </button>
+                  )}
+                  {!isOld && order.status === "IN_CODA" && (
                     <button
                       type="button"
                       disabled={isPending}
@@ -637,7 +664,7 @@ export function KitchenDisplayView({
                     </button>
                   )}
 
-                  {order.status === "IN_PREPARAZIONE" && (
+                  {!isOld && order.status === "IN_PREPARAZIONE" && (
                     <button
                       type="button"
                       disabled={isPending}
@@ -649,7 +676,7 @@ export function KitchenDisplayView({
                     </button>
                   )}
 
-                  {order.status === "PRONTO" && (
+                  {!isOld && order.status === "PRONTO" && (
                     <button
                       type="button"
                       disabled={isPending}

@@ -1,6 +1,7 @@
 import { puoCucina } from "@/lib/accesso";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { giornoItalia } from "@/lib/comande-vecchie";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,8 @@ export async function GET(req: NextRequest) {
     });
 
     const now = Date.now();
+    const oggiGiorno = giornoItalia(new Date());
+    const APERTI = ["IN_CODA", "IN_PREPARAZIONE", "PRONTO"];
 
     // Calcola il progressivo (1ª Comanda, Aggiunta #2, ecc.) per ogni tavolo con conto aperto
     const seqCounterByTable: Record<string, number> = {};
@@ -82,6 +85,8 @@ export async function GET(req: NextRequest) {
         totalAmount: to.totalAmount,
         createdAt: to.createdAt.toISOString(),
         minutesWaiting,
+        giornoComanda: giornoItalia(to.createdAt),
+        daGiorniPrecedenti: APERTI.includes(to.status) && giornoItalia(to.createdAt) < oggiGiorno,
         items: parsedItems,
       };
     });
@@ -119,13 +124,18 @@ export async function GET(req: NextRequest) {
         totalAmount: tko.totalAmount,
         createdAt: tko.createdAt.toISOString(),
         minutesWaiting,
+        giornoComanda: giornoItalia(tko.createdAt),
+        daGiorniPrecedenti: APERTI.includes(tko.status) && giornoItalia(tko.createdAt) < oggiGiorno,
         items,
       };
     });
 
     // Combiniamo e ordiniamo per FIFO (data di creazione crescente)
+    // Prima le comande di oggi, in fondo quelle rimaste aperte da giorni precedenti
     const allOrders = [...unifiedTableOrders, ...unifiedTakeawayOrders].sort(
-      (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      (a, b) =>
+        Number(a.daGiorniPrecedenti) - Number(b.daGiorniPrecedenti) ||
+        new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
     );
 
     const activeKitchenOrders = allOrders.filter((o) =>

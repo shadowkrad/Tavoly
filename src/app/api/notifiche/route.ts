@@ -3,7 +3,8 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { notificheCompleanni, notificheFestivita } from "@/lib/compleanni-notifiche";
 import { getProssimeFestivitaTavoly } from "@/lib/festivita-italiane";
-import { notifyStaffUpcomingBirthdays } from "@/lib/telegram-staff";
+import { notifyStaffUpcomingBirthdays, notifyStaffComandeNonGestite } from "@/lib/telegram-staff";
+import { comandeNonGestite, giornoBreve } from "@/lib/comande-vecchie";
 
 export const dynamic = "force-dynamic";
 
@@ -70,10 +71,23 @@ export async function GET() {
       (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
     );
     const festivita = await getProssimeFestivitaTavoly(7).catch(() => []);
-    const all = [...notificheFestivita(festivita), ...notifCompleanni, ...attivita];
+    const vecchie = await comandeNonGestite().catch(() => []);
+    const notifComande = vecchie.length
+      ? [{
+          id: `comande-vecchie-${vecchie.length}-${vecchie[0].id}`,
+          tipo: "INFO" as const,
+          titolo: "⚠️ Comande non gestite",
+          descrizione: `${vecchie.length === 1 ? "C'è 1 comanda" : `Ci sono ${vecchie.length} comande`} dei giorni scorsi ancora aperta${vecchie.length === 1 ? "" : "e"} (dal ${giornoBreve(vecchie[0].giorno)}): controlla se le hai già fatte.`,
+          timestamp: new Date().toISOString(),
+          link: "/dashboard/cucina",
+          isUnread: true,
+        }]
+      : [];
+    const all = [...notifComande, ...notificheFestivita(festivita), ...notifCompleanni, ...attivita];
 
     // Riepilogo giornaliero compleanni su Telegram (se attivo, max 1 volta al giorno)
     notifyStaffUpcomingBirthdays().catch(() => null);
+    notifyStaffComandeNonGestite().catch(() => null);
 
     return NextResponse.json({ notifiche: all.slice(0, 20) });
   } catch (error) {

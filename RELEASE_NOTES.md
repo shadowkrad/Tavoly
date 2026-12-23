@@ -3,6 +3,7 @@
 ## Novità della Versione 1.3.4 (Patch)
 
 - **Avviso Telegram dei compleanni**: ora arriva **una sola notifica per cliente**, quando mancano 7 giorni al compleanno, e non più ogni giorno per una settimana.
+- **Comande rimaste aperte da giorni precedenti**: nel monitor «Comande» compaiono in **grigio**, in fondo, con la scritta «comanda di giorni scorsi: l'hai già preparata?» e il bottone **«Già fatta»**. All'orario di apertura arriva un avviso su Telegram (una volta sola per comanda) e una notifica nella campanella finché restano aperte. L'avviso Telegram segue l'interruttore «Comande».
 
 ## Novità della Versione 1.3.3 (Patch)
 
