@@ -1,5 +1,9 @@
 # 🚀 Tavoly — Release Notes
 
+## Novità della Versione 1.3.4 (Patch)
+
+- **Avviso Telegram dei compleanni**: ora arriva **una sola notifica per cliente**, quando mancano 7 giorni al compleanno, e non più ogni giorno per una settimana.
+
 ## Novità della Versione 1.3.3 (Patch)
 
 ### 🎂 Compleanni e avvisi sul telefono
