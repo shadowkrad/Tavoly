@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { prossimoCompleanno } from "@/lib/compleanni";
+import { comandeNonGestite, giornoBreve } from "@/lib/comande-vecchie";
 import { risolviStatoGiornoTavoly, getProssimeFestivitaTavoly } from "@/lib/festivita-italiane";
 
 export interface TelegramNotifichePrefs {
@@ -336,6 +337,54 @@ export async function notifyStaffUpcomingBirthdays(): Promise<void> {
     }
   } catch (err) {
     console.error("[Telegram Staff] Errore notifica compleanni:", err);
+  }
+}
+
+let ultimoTentativoComandeVecchie = 0;
+
+/**
+ * Avviso su Telegram (all'orario di apertura, a locale aperto) delle comande rimaste aperte da giorni precedenti.
+ * Ogni comanda viene segnalata UNA volta sola; se l'invio non riesce si riprova dopo qualche minuto.
+ */
+export async function notifyStaffComandeNonGestite(): Promise<void> {
+  try {
+    const prefs = await leggiPreferenzeTelegram();
+    if (!prefs.comande) return;
+
+    const { giorno: oggiStr, minuti } = adessoInItalia();
+    const stato = await risolviStatoGiornoTavoly(oggiStr);
+    if (!stato.isLavorativo) return;
+    const apertura = inMinuti(stato.oraInizio);
+    if (apertura === null || minuti < apertura) return;
+    const chiusura = inMinuti(stato.oraFine);
+    if (chiusura !== null && chiusura > apertura && minuti >= chiusura) return;
+    if (Date.now() - ultimoTentativoComandeVecchie < 10 * 60 * 1000) return;
+
+    const vecchie = await comandeNonGestite();
+    if (vecchie.length === 0) return;
+
+    const nuove: typeof vecchie = [];
+    for (const c of vecchie) {
+      const gia = await prisma.localSetting.findUnique({ where: { key: `telegram_comanda_vecchia_${c.id}` } });
+      if (!gia) nuove.push(c);
+    }
+    if (nuove.length === 0) return;
+
+    const stati: Record<string, string> = { IN_CODA: "in coda", IN_PREPARAZIONE: "in preparazione", PRONTO: "pronta" };
+    const righe = nuove.slice(0, 12).map((c) => `  • <b>${esc(c.titolo)}</b> — del ${giornoBreve(c.giorno)} (${stati[c.stato] || c.stato})`);
+    const msg = `⚠️ <b>COMANDE NON GESTITE</b>\n\nCi sono comande dei giorni scorsi ancora aperte:\n\n${righe.join("\n")}\n\n👉 Apri «Comande»: sono in grigio. Controlla se le hai già fatte e chiudile con «Già fatta».`;
+    const sent = await sendStaffTelegramMessage(msg);
+    if (!sent.ok) {
+      ultimoTentativoComandeVecchie = Date.now();
+      return;
+    }
+    for (const c of nuove.slice(0, 12)) {
+      await prisma.localSetting
+        .upsert({ where: { key: `telegram_comanda_vecchia_${c.id}` }, update: { value: "inviato" }, create: { key: `telegram_comanda_vecchia_${c.id}`, value: "inviato" } })
+        .catch(() => null);
+    }
+  } catch (err) {
+    console.error("[Telegram Staff] Errore avviso comande non gestite:", err);
   }
 }
 
