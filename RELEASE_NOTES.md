@@ -5,6 +5,11 @@
 - **Statistiche visite più veloci**: la pagina delle visite ricorda gli ultimi numeri per qualche minuto, quindi dopo la prima apertura si carica subito. Se il server delle statistiche è lento, mostra gli ultimi dati disponibili invece di dare errore.
 - **Demo online**: non prova più a mandare avvisi Telegram (non servono sulla demo).
 - **Carta fedeltà**: se il programma fedeltà è spento, chi apre il link della propria tessera vede un messaggio chiaro invece di «pagina non trovata».
+- **Email al cliente se la prenotazione del tavolo viene annullata o non confermata**.
+- **Data di nascita** nei moduli di prenotazione tavolo e asporto (facoltativa, ma consigliata), per gli auguri di compleanno.
+- **Dopo l'accesso si torna alla pagina giusta**: se apri dalla email un link all'area riservata (per esempio la scheda di una prenotazione) e ti chiede la password, dopo l'accesso arrivi direttamente a quella pagina e non alla pagina iniziale.
+- **Carta fedeltà spenta**: nella scheda cliente compare un avviso quando il programma fedeltà è spento, perché il link della tessera non funziona finché non viene riattivato.
+- **Tasti di condivisione per le grafiche promozionali**: WhatsApp, Telegram, Facebook e Instagram. Sul telefono si apre il foglio di condivisione con l'immagine; sul computer l'immagine si scarica, il testo si copia e si apre il social scelto (Instagram non permette di pubblicare da un sito: si carica l'immagine dall'app).
 
 ## Novità della Versione 1.3.4 (Patch)
 

@@ -371,6 +371,11 @@ export default function ClienteFedeltaPanel({
           </div>
         </div>
 
+        {token && regole && !regole.enabled && (
+          <p className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
+            ⚠️ Il programma fedeltà è spento: finché non lo riattivi, chi apre questo link vede un avviso e non la tessera.
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {token && (
             <>

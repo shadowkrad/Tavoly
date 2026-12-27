@@ -26,7 +26,8 @@ export default async function DashboardLayout({
   const titolare = await isStaffAuthenticated();
   const collaboratore = titolare ? null : await collaboratoreCorrente();
   if (!titolare && !collaboratore) {
-    redirect("/login");
+    const dove = (await intestazioni()).get("x-pathname") || "";
+    redirect(dove.startsWith("/dashboard") ? `/login?callbackUrl=${encodeURIComponent(dove)}` : "/login");
   }
   if (collaboratore?.ruolo === "CUCINA") {
     redirect("/cucina");
