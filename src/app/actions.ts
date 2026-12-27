@@ -10,6 +10,28 @@ import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { sendNotificationMail } from "@/lib/taaaac-mailer";
+import { templateAnnullamentoCliente } from "@/lib/email-annullamento";
+import { leggiBrand as leggiBrandAnnullamento } from "@/lib/brand-locale";
+
+/** Email al cliente quando il locale annulla o non conferma la prenotazione del tavolo (1.3.5). */
+async function avvisaClienteAnnullamento(res: { customerName: string; email?: string | null; date: Date; timeSlot: string; guestCount: number }, eraInAttesa: boolean) {
+  try {
+    if (!res.email || res.email.endsWith(".local") || res.email.endsWith(".invalid")) return;
+    const brand = await leggiBrandAnnullamento();
+    const data = new Date(res.date).toLocaleDateString("it-IT", { timeZone: "Europe/Rome", weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    const tpl = templateAnnullamentoCliente({
+      nomeCliente: res.customerName,
+      quando: `${data} alle ${res.timeSlot}`,
+      dettaglio: `${res.guestCount} ${res.guestCount === 1 ? "persona" : "persone"}`,
+      nomeAttivita: brand.nome,
+      eraInAttesa,
+      linkPrenota: null,
+    });
+    await sendNotificationMail({ to: res.email, subject: tpl.subject, html: tpl.html, senderName: brand.nome });
+  } catch (err) {
+    console.error("Errore invio email di annullamento:", err);
+  }
+}
 import { triggerGoogleReviewBooster } from "@/lib/omnichannel-client";
 import { clearStaffSession, isStaffAuthenticated } from "@/lib/auth";
 import { puoOperare, puoCucina } from "@/lib/accesso";
@@ -42,6 +64,25 @@ export async function logoutStaffAction() {
 }
 
 // --- PUBLIC BOOKING ACTION ---
+/** Salva la data di nascita lasciata da un cliente nel modulo di prenotazione (facoltativa): non sovrascrive quella già presente. */
+async function salvaDataNascitaDaModulo(params: { phoneNumber: string; name: string; email?: string | null; birthDate?: string | null }) {
+  try {
+    const nascita = params.birthDate ? parseDataNascita(params.birthDate) : null;
+    const tel = params.phoneNumber?.trim();
+    if (!nascita || !tel || tel.length < 5) return;
+    const esistente = await prisma.customerProfile.findUnique({ where: { phoneNumber: tel }, select: { id: true, birthDate: true } });
+    if (esistente) {
+      if (!esistente.birthDate) await prisma.customerProfile.update({ where: { id: esistente.id }, data: { birthDate: nascita } });
+    } else {
+      await prisma.customerProfile.create({
+        data: { phoneNumber: tel, name: params.name, email: params.email || null, birthDate: nascita, visitCount: 0, loyaltyPoints: 0 },
+      });
+    }
+  } catch (err) {
+    console.warn("[Data di nascita] Non salvata:", err);
+  }
+}
+
 export async function createPublicReservationAction(formData: FormData, opzioni?: { staff?: boolean }) {
   const dateStr = (formData.get("date") as string) || new Date().toISOString().split("T")[0];
   const tableId = (formData.get("tableId") as string) || null;
@@ -102,6 +143,8 @@ export async function createPublicReservationAction(formData: FormData, opzioni?
         tableId: tableId === "" ? null : tableId,
       },
     });
+
+    await salvaDataNascitaDaModulo({ phoneNumber, name: customerName, email, birthDate: (formData.get("birthDate") as string) || null });
 
     // Invio notifica email automatica (se email presente)
     if (email) {
@@ -394,6 +437,7 @@ export async function updateReservationStatus(reservationId: string, status: str
     }
 
     if (status === "ANNULLATA" && statoPrima !== "ANNULLATA") {
+      await avvisaClienteAnnullamento(res, statoPrima === "IN_ATTESA");
       const { notifyStaffCancelledReservation } = await import("@/lib/telegram-staff");
       notifyStaffCancelledReservation({
         customerName: res.customerName,
@@ -528,6 +572,7 @@ export async function updateReservationDetailsAction(
     }
 
     if (updated.status === "ANNULLATA" && existing.status !== "ANNULLATA") {
+      await avvisaClienteAnnullamento(updated, existing.status === "IN_ATTESA");
       const { notifyStaffCancelledReservation } = await import("@/lib/telegram-staff");
       notifyStaffCancelledReservation({
         customerName: updated.customerName,
@@ -1617,6 +1662,7 @@ export async function createPublicTakeawayOrderAction(data: {
   customerName: string;
   phoneNumber: string;
   email?: string;
+  birthDate?: string;
   pickupDate: string;
   pickupTime: string;
   items: Array<{ dishId: string; quantity: number; notes?: string }>;
@@ -1758,6 +1804,7 @@ export async function createPublicTakeawayOrderAction(data: {
     });
 
     // 4. CRM Auto-Sync
+    await salvaDataNascitaDaModulo({ phoneNumber: cleanPhone, name: data.customerName.trim(), email: data.email?.trim() || null, birthDate: data.birthDate });
     try {
       await prisma.customerProfile.upsert({
         where: { phoneNumber: cleanPhone },

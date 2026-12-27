@@ -21,6 +21,15 @@ import {
 import AccessoCollaboratore from "@/components/AccessoCollaboratore";
 import { startAuthentication, browserSupportsWebAuthn } from "@simplewebauthn/browser";
 
+/** Dopo l'accesso si torna alla pagina che si voleva aprire (es. il link nell'email), solo se è dentro l'area riservata. */
+function destinazioneDopoLogin(predefinita: string): string {
+  try {
+    const c = new URLSearchParams(window.location.search).get("callbackUrl") || "";
+    if (/^\/dashboard(\/|$)/.test(c) && !c.includes("//") && !c.includes("\\")) return c;
+  } catch {}
+  return predefinita;
+}
+
 export default function LoginPage() {
   const router = useRouter();
 
@@ -86,7 +95,7 @@ export default function LoginPage() {
         throw new Error(d.error || "Errore durante l'accesso demo");
       }
 
-      router.push("/dashboard");
+      router.push(destinazioneDopoLogin("/dashboard"));
       router.refresh();
     } catch (err: any) {
       setErrorMsg(err.message || "Errore accesso demo");
@@ -122,7 +131,7 @@ export default function LoginPage() {
         throw new Error(err.error || "Verifica biometrica non riuscita.");
       }
 
-      router.push("/dashboard");
+      router.push(destinazioneDopoLogin("/dashboard"));
       router.refresh();
     } catch (err: any) {
       console.error("Biometric login error:", err);
@@ -188,7 +197,7 @@ export default function LoginPage() {
         return;
       }
 
-      router.push("/dashboard");
+      router.push(destinazioneDopoLogin("/dashboard"));
       router.refresh();
     } catch (err: any) {
       setErrorMsg(err.message || "Errore durante l'autenticazione");

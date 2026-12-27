@@ -490,6 +490,48 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
 
+  /** Condivisione sui social (1.3.5). Sul telefono si apre il foglio di condivisione con l'immagine; sul computer si scarica l'immagine, si copia il testo e si apre il canale scelto. */
+  async function condividiSu(canale: "whatsapp" | "telegram" | "facebook" | "instagram") {
+    const b = await aPng();
+    if (!b) return setStato({ tipo: "err", testo: "Non riesco a preparare l'immagine." });
+    const testo = didascaliaSocial || titolo || "";
+    const file = new File([b], "locandina.png", { type: "image/png" });
+    const nav: any = navigator;
+    const telefono = /Android|iPhone|iPad|iPod/i.test(nav.userAgent || "");
+    if (telefono && nav.canShare?.({ files: [file] })) {
+      try {
+        await nav.share({ files: [file], text: testo });
+        return;
+      } catch (e: any) {
+        if (e?.name === "AbortError") return;
+      }
+    }
+    // Computer: l'immagine si scarica, il testo si copia, poi si apre il social scelto
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(b);
+    a.download = `${(att?.nome || "locandina").replace(/[^\w]+/g, "-").toLowerCase()}-${formato.toLowerCase()}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    try {
+      await navigator.clipboard.writeText(testo);
+    } catch {}
+    const sito = window.location.origin;
+    const indirizzi: Record<string, string> = {
+      whatsapp: `https://wa.me/?text=${encodeURIComponent(testo)}`,
+      telegram: `https://t.me/share/url?url=${encodeURIComponent(sito)}&text=${encodeURIComponent(testo)}`,
+      facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(sito)}&quote=${encodeURIComponent(testo)}`,
+      instagram: "https://www.instagram.com/",
+    };
+    window.open(indirizzi[canale], "_blank", "noopener");
+    setStato({
+      tipo: "ok",
+      testo:
+        canale === "instagram"
+          ? "Immagine scaricata e testo copiato: apri Instagram e pubblica l'immagine incollando il testo."
+          : "Immagine scaricata e testo copiato: allega l'immagine al messaggio che si è aperto.",
+    });
+  }
+
   async function condividi() {
     const b = await aPng();
     if (!b) return setStato({ tipo: "err", testo: "Non riesco a preparare l'immagine." });
@@ -1069,7 +1111,7 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
           </div>
 
           {/* Azioni rapide sotto l'anteprima: solo su telefono */}
-          <div className="grid grid-cols-2 gap-2 lg:hidden">
+          <div className="grid grid-cols-1 gap-2 lg:hidden">
             <button
               type="button"
               onClick={scarica}
@@ -1078,14 +1120,24 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
               <span>{isIos ? "📤" : "📥"}</span>
               <span>{isIos ? "Salva / Condividi" : "Scarica PNG"}</span>
             </button>
-            <button
-              type="button"
-              onClick={condividi}
-              className="min-h-[44px] px-2.5 rounded-2xl text-xs font-black bg-emerald-600 text-white shadow-md transition cursor-pointer whitespace-nowrap flex items-center justify-center gap-1.5"
-            >
-              <span>📲</span>
-              <span>WhatsApp</span>
-            </button>
+            <p className="text-[11px] font-bold text-slate-500 text-center">Condividi su</p>
+            <div className="grid grid-cols-2 gap-2">
+            {([
+              ["whatsapp", "WhatsApp", "bg-emerald-600 hover:bg-emerald-700"],
+              ["telegram", "Telegram", "bg-sky-600 hover:bg-sky-700"],
+              ["facebook", "Facebook", "bg-blue-700 hover:bg-blue-800"],
+              ["instagram", "Instagram", "bg-pink-600 hover:bg-pink-700"],
+            ] as const).map(([canale, nome, col]) => (
+              <button
+                key={canale}
+                type="button"
+                onClick={() => condividiSu(canale)}
+                className={`min-h-[44px] px-2 rounded-2xl text-xs font-black text-white shadow-md transition cursor-pointer whitespace-nowrap ${col}`}
+              >
+                {nome}
+              </button>
+            ))}
+          </div>
           </div>
         </div>
 
@@ -1576,13 +1628,24 @@ export default function StudioGrafico({ settore, presets }: { settore: string; p
             >
               <span>📥</span> Scarica Immagine HD (PNG)
             </button>
-            <button
-              type="button"
-              onClick={condividi}
-              className="w-full px-4 py-3 rounded-2xl text-sm font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-100 transition flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <span>📲</span> Condividi su WhatsApp
-            </button>
+            <p className="text-[11px] font-bold text-slate-500 text-center pt-1">Condividi su</p>
+            <div className="grid grid-cols-2 gap-2">
+            {([
+              ["whatsapp", "WhatsApp", "bg-emerald-600 hover:bg-emerald-700"],
+              ["telegram", "Telegram", "bg-sky-600 hover:bg-sky-700"],
+              ["facebook", "Facebook", "bg-blue-700 hover:bg-blue-800"],
+              ["instagram", "Instagram", "bg-pink-600 hover:bg-pink-700"],
+            ] as const).map(([canale, nome, col]) => (
+              <button
+                key={canale}
+                type="button"
+                onClick={() => condividiSu(canale)}
+                className={`min-h-[44px] px-2 rounded-2xl text-xs font-black text-white shadow-md transition cursor-pointer whitespace-nowrap ${col}`}
+              >
+                {nome}
+              </button>
+            ))}
+          </div>
             {isVolantino && !isIos && (
               <button
                 type="button"

@@ -91,6 +91,7 @@ export function PublicBookingWidget({ shifts = DEFAULT_SHIFTS }: PublicBookingWi
   const [customerName, setCustomerName] = useState<string>("");
   const [customerPhone, setCustomerPhone] = useState<string>("");
   const [customerEmail, setCustomerEmail] = useState<string>("");
+  const [customerBirthDate, setCustomerBirthDate] = useState<string>("");
   const [privacyAccepted, setPrivacyAccepted] = useState<boolean>(false);
 
   const currentShift = activeShifts.find((s) => s.id === selectedShiftId) || activeShifts[0] || DEFAULT_SHIFTS[0];
@@ -152,6 +153,7 @@ export function PublicBookingWidget({ shifts = DEFAULT_SHIFTS }: PublicBookingWi
       formData.set("email", customerEmail.trim());
       formData.set("customerEmail", customerEmail.trim());
     }
+    if (customerBirthDate) formData.set("birthDate", customerBirthDate);
     formData.set("date", selectedDate);
     formData.set("timeSlot", selectedSlot);
     formData.set("guestCount", String(guestCount));
@@ -505,6 +507,20 @@ export function PublicBookingWidget({ shifts = DEFAULT_SHIFTS }: PublicBookingWi
                 className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
               />
             </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Data di nascita <span className="font-normal text-slate-400">(facoltativa, ma consigliata)</span>
+                </label>
+                <input
+                  type="date"
+                  max={new Date().toISOString().slice(0, 10)}
+                  value={customerBirthDate}
+                  onChange={(e) => setCustomerBirthDate(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
+                />
+                <p className="text-[11px] text-slate-500 mt-1">Così possiamo farti gli auguri e riservarti una sorpresa per il tuo compleanno 🎂</p>
+              </div>
 
             <div className="pt-2">
               <label className="flex items-start gap-2 text-xs text-slate-600 cursor-pointer">

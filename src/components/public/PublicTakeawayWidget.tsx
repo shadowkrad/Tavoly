@@ -87,6 +87,7 @@ export function PublicTakeawayWidget({
   const [customerName, setCustomerName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [email, setEmail] = useState("");
+  const [birthDate, setBirthDate] = useState("");
   const [orderNotes, setOrderNotes] = useState("");
 
   // Feedback & Esito
@@ -193,6 +194,7 @@ export function PublicTakeawayWidget({
         customerName: customerName.trim(),
         phoneNumber: phoneNumber.trim(),
         email: email.trim() || undefined,
+        birthDate: birthDate || undefined,
         pickupDate: selectedDate,
         pickupTime: selectedSlot,
         items: cartItemsList.map((it) => ({
@@ -661,6 +663,20 @@ export function PublicTakeawayWidget({
               />
             </div>
           </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Data di nascita <span className="font-normal text-slate-400">(facoltativa, ma consigliata)</span>
+                </label>
+                <input
+                  type="date"
+                  max={new Date().toISOString().slice(0, 10)}
+                  value={birthDate}
+                  onChange={(e) => setBirthDate(e.target.value)}
+                  className="taaaac-input text-xs w-full"
+                />
+                <p className="text-[11px] text-slate-500 mt-1">Così possiamo farti gli auguri e riservarti una sorpresa per il tuo compleanno 🎂</p>
+              </div>
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
