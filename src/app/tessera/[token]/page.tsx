@@ -55,7 +55,15 @@ export default async function TesseraPage({ params }: { params: Promise<{ token:
     leggiRegole(),
     leggiScelteCarta(),
   ]);
-  if (!regole.enabled) notFound();
+  if (!regole.enabled) {
+    return (
+      <main className="min-h-screen bg-gray-50 flex items-center justify-center p-6">
+        <p className="max-w-sm text-center text-sm text-gray-600">
+          La carta fedeltà non è attiva in questo momento. Riprova più tardi oppure chiedi in negozio.
+        </p>
+      </main>
+    );
+  }
 
   const accento = imp?.accentColor || "#d97706";
   const secondario = imp?.primaryColor || "#0f172a";
