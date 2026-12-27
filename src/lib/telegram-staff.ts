@@ -60,6 +60,9 @@ export async function leggiPreferenzeTelegram(): Promise<TelegramNotifichePrefs>
  * Chiede al Core di inviare un messaggio (HTML) al gruppo Telegram dello staff del locale
  */
 export async function sendStaffTelegramMessage(htmlText: string): Promise<{ ok: boolean; error?: string }> {
+  // La demo online (Vercel) non ha un canale Telegram vero: niente richieste al Core
+  if (process.env.VERCEL) return { ok: true };
+
   const coreUrls = [
     process.env.TAAAAC_INTERNAL_URL || "http://taaaac-core:3000",
     process.env.TAAAAC_CORE_URL || "https://taaaac.eu",

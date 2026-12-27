@@ -4,6 +4,12 @@ import { resolveTenantDomain } from "@/lib/taaaac-client";
 
 export const dynamic = "force-dynamic";
 
+// Il Core legge i registri di accesso e la prima richiesta può richiedere diversi secondi:
+// si tiene l'ultimo risultato per qualche minuto (e lo si mostra anche se il Core non risponde).
+const CACHE_FRESCA_MS = 10 * 60 * 1000;
+const CACHE_MASSIMA_MS = 6 * 60 * 60 * 1000;
+const cacheVisite = new Map<string, { quando: number; dati: any }>();
+
 function urlsCore(): string[] {
   return [
     process.env.TAAAAC_INTERNAL_URL || "http://taaaac-core:3000",
@@ -27,20 +33,35 @@ export async function GET(req: NextRequest) {
     : 30;
   const tenantDomain = dominioRichiesta(req);
 
+  const chiave = `${tenantDomain}|${giorni}`;
+  const inCache = cacheVisite.get(chiave);
+  if (inCache && Date.now() - inCache.quando < CACHE_FRESCA_MS) {
+    return NextResponse.json(inCache.dati);
+  }
+
   for (const base of urlsCore()) {
     try {
       const url = `${base.replace(/\/$/, "")}/api/internal/visite?tenantDomain=${encodeURIComponent(tenantDomain)}&giorni=${giorni}`;
       const res = await fetch(url, {
         headers: { "x-taaaac-key": process.env.TAAAAC_INTERNAL_KEY || "" },
         cache: "no-store",
-        signal: AbortSignal.timeout(12000),
+        signal: AbortSignal.timeout(35000),
       });
       if (res.status === 404) continue;
       const data = await res.json().catch(() => null);
       if (data && typeof data === "object") {
+        if (res.ok && (data as any).ok) cacheVisite.set(chiave, { quando: Date.now(), dati: data });
         return NextResponse.json(data, { status: res.ok ? 200 : res.status });
       }
-    } catch {}
+    } catch (err: any) {
+      // Il Core ha risposto troppo lentamente: inutile chiederlo di nuovo all'altro indirizzo
+      if (err?.name === "TimeoutError" || err?.name === "AbortError") break;
+    }
+  }
+
+  // Core non raggiungibile: meglio i numeri di poco fa che nessun numero
+  if (inCache && Date.now() - inCache.quando < CACHE_MASSIMA_MS) {
+    return NextResponse.json({ ...inCache.dati, datiNonAggiornati: true });
   }
 
   return NextResponse.json({

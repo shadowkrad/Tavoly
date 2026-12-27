@@ -1,5 +1,11 @@
 # 🚀 Tavoly — Release Notes
 
+## Novità della Versione 1.3.5 (Patch)
+
+- **Statistiche visite più veloci**: la pagina delle visite ricorda gli ultimi numeri per qualche minuto, quindi dopo la prima apertura si carica subito. Se il server delle statistiche è lento, mostra gli ultimi dati disponibili invece di dare errore.
+- **Demo online**: non prova più a mandare avvisi Telegram (non servono sulla demo).
+- **Carta fedeltà**: se il programma fedeltà è spento, chi apre il link della propria tessera vede un messaggio chiaro invece di «pagina non trovata».
+
 ## Novità della Versione 1.3.4 (Patch)
 
 - **Avviso Telegram dei compleanni**: ora arriva **una sola notifica per cliente**, quando mancano 7 giorni al compleanno, e non più ogni giorno per una settimana.
