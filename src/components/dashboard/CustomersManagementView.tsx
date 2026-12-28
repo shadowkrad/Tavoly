@@ -246,7 +246,7 @@ export function CustomersManagementView({
             <span>Clienti</span>
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Anagrafica ospiti con tavolo preferito, intolleranze alimentari segnalate, visite e punti fedeltà.
+            Chi viene da te, con intolleranze, visite e punti.
           </p>
         </div>
 
@@ -256,68 +256,65 @@ export function CustomersManagementView({
             setSelectedCustomer(null);
             setIsModalOpen(true);
           }}
-          className="taaaac-btn-primary px-5 py-3 rounded-2xl font-bold text-xs flex items-center justify-center gap-2 cursor-pointer shadow-xs hover:shadow-md transition-all self-start sm:self-auto"
+          className="taaaac-btn-primary px-5 py-3 min-h-[44px] rounded-2xl font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-xs hover:shadow-md transition-all w-full sm:w-auto"
         >
           <UserPlus className="w-4 h-4" />
-          <span>Nuovo Ospite</span>
+          <span>Nuovo cliente</span>
         </button>
       </div>
 
       {/* Top 4 Metrics Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Totale Ospiti */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center border border-emerald-200 shrink-0">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+        {/* Clienti */}
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-5 shadow-xs flex items-center gap-3 sm:gap-4">
+          <div className="hidden sm:flex w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 items-center justify-center border border-emerald-200 shrink-0">
             <Users className="w-6 h-6" />
           </div>
           <div>
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">
-              Totale Ospiti
+              Clienti
             </span>
             <strong className="text-2xl font-black text-slate-900">{metrics.total}</strong>
-            <span className="text-[10px] text-slate-500 block">nel database</span>
+            
           </div>
         </div>
 
-        {/* Ospiti VIP */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center border border-amber-200 shrink-0">
+        {/* VIP */}
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-5 shadow-xs flex items-center gap-3 sm:gap-4">
+          <div className="hidden sm:flex w-12 h-12 rounded-2xl bg-amber-50 text-amber-700 items-center justify-center border border-amber-200 shrink-0">
             <Star className="w-6 h-6 fill-amber-500 text-amber-500" />
           </div>
           <div>
             <span className="text-[11px] font-bold text-amber-700 uppercase tracking-wider block">
-              Ospiti VIP
+              VIP
             </span>
             <strong className="text-2xl font-black text-amber-950">{metrics.vips}</strong>
-            <span className="text-[10px] text-amber-600 font-semibold block">trattamento speciale</span>
           </div>
         </div>
 
         {/* Intolleranze & Allergeni */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-700 flex items-center justify-center border border-rose-200 shrink-0">
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-5 shadow-xs flex items-center gap-3 sm:gap-4">
+          <div className="hidden sm:flex w-12 h-12 rounded-2xl bg-rose-50 text-rose-700 items-center justify-center border border-rose-200 shrink-0">
             <AlertTriangle className="w-6 h-6 text-rose-600" />
           </div>
           <div>
             <span className="text-[11px] font-bold text-rose-700 uppercase tracking-wider block">
-              Con Intolleranze
+              Intolleranze
             </span>
             <strong className="text-2xl font-black text-rose-950">{metrics.withAllergies}</strong>
-            <span className="text-[10px] text-rose-600 font-semibold block">allergeni segnalati</span>
           </div>
         </div>
 
-        {/* Totale Cene Registrate */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center border border-blue-200 shrink-0">
+        {/* Visite Registrate */}
+        <div className="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-5 shadow-xs flex items-center gap-3 sm:gap-4">
+          <div className="hidden sm:flex w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 items-center justify-center border border-blue-200 shrink-0">
             <Award className="w-6 h-6 text-blue-600" />
           </div>
           <div>
             <span className="text-[11px] font-bold text-blue-700 uppercase tracking-wider block">
-              Totale Cene
+              Visite
             </span>
             <strong className="text-2xl font-black text-blue-950">{metrics.totalVisits}</strong>
-            <span className="text-[10px] text-blue-600 font-semibold block">visite al locale</span>
           </div>
         </div>
       </div>
@@ -334,8 +331,8 @@ export function CustomersManagementView({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cerca per nome, telefono, tavolo preferito, allergie o note..."
-              className="w-full pl-11 pr-4 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none transition-all"
+              placeholder="Cerca nome, telefono o note"
+              className="w-full pl-11 pr-4 py-2.5 bg-slate-50/70 border border-slate-200 rounded-xl text-base sm:text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-emerald-500 focus:outline-none transition-all"
             />
             {searchQuery && (
               <button
@@ -385,7 +382,7 @@ export function CustomersManagementView({
               }`}
             >
               <AlertTriangle className="w-3.5 h-3.5" />
-              <span>Con Allergeni ({metrics.withAllergies})</span>
+              <span>Allergie ({metrics.withAllergies})</span>
             </button>
 
             <button
@@ -411,7 +408,7 @@ export function CustomersManagementView({
             <Users className="w-8 h-8" />
           </div>
           <div>
-            <h3 className="text-lg font-bold text-slate-800">Nessun ospite trovato</h3>
+            <h3 className="text-lg font-bold text-slate-800">Nessun cliente trovato</h3>
             <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
               Nessun cliente corrisponde ai criteri di ricerca o ai filtri selezionati.
             </p>
@@ -775,7 +772,7 @@ export function CustomersManagementView({
       )}
     </div>
 
-    {/* Modal Nuovo Ospite / Anteprima Storico */}
+    {/* Modal Nuovo cliente / Anteprima Storico */}
     <CustomerModal
       isOpen={isModalOpen}
       customer={selectedCustomer}

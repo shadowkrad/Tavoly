@@ -255,41 +255,34 @@ export default function FedeltaPage() {
         <FidelityCassa onChange={fetchDati} />
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Tessere Attive
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-5 shadow-xs">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Tessere
             </p>
             <p className="text-2xl font-bold text-slate-900 mt-1">
               {loading ? "..." : stats.tessereAttive}
             </p>
-            <p className="text-xs text-emerald-600 font-medium mt-1">
-              Clienti con punti accumulati
-            </p>
           </div>
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Punti in Circolazione
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-5 shadow-xs">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Punti in giro
             </p>
             <p className="text-2xl font-bold text-slate-900 mt-1">
               {loading ? "..." : stats.puntiTotali.toLocaleString("it-IT")} pt
             </p>
-            <p className="text-xs text-slate-500 mt-1">Accumulati nel locale</p>
           </div>
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Premi Riscattati
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-5 shadow-xs">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Premi dati
             </p>
             <p className="text-2xl font-bold text-slate-900 mt-1">
               {loading ? "..." : stats.premiRiscattati}
             </p>
-            <p className="text-xs text-emerald-600 font-medium mt-1">
-              Sconti & trattamenti omaggio
-            </p>
           </div>
-          <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Movimenti Questo Mese
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-3 sm:p-5 shadow-xs">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              Movimenti del mese
             </p>
             <p className="text-2xl font-bold text-slate-900 mt-1">
               {loading ? "..." : stats.movimentiMese}
