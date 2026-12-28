@@ -243,7 +243,7 @@ export function CustomersManagementView({
         <div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
             <Users className="w-7 h-7 text-emerald-600" />
-            <span>Gestionale Clienti & Ospiti (CRM)</span>
+            <span>Clienti</span>
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             Anagrafica ospiti con tavolo preferito, intolleranze alimentari segnalate, visite e punti fedeltà.

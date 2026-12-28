@@ -1192,7 +1192,7 @@ export default function TavolyImpostazioniPage() {
                   htmlFor="kdsEnabledCheckbox"
                   className="text-xs font-bold text-slate-900 cursor-pointer flex items-center gap-2"
                 >
-                  <span>Abilita Monitor Cucina KDS</span>
+                  <span>Attiva lo schermo cucina</span>
                   {form.kdsEnabled && (
                     <span className="text-[10px] font-bold px-2 py-0.2 rounded-full bg-emerald-100 text-emerald-800">
                       Attivo

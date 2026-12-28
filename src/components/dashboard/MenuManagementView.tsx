@@ -140,7 +140,7 @@ export function MenuManagementView({
             <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center shadow-xs">
               <UtensilsCrossed className="w-5 h-5 text-emerald-600" />
             </div>
-            <span>Menù Digitale QR Code</span>
+            <span>Menù digitale</span>
           </h1>
           <p className="text-xs text-slate-500 font-medium mt-1">
             Gestisci portate, prezzi, allergeni e genera i segnatavoli QR Code per i tuoi clienti

@@ -48,7 +48,7 @@ export function TakeawayPanel({ orders, isOpen, onClose }: TakeawayPanelProps) {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-slate-900">Ordini Asporto & Banco</h3>
+                <h3 className="text-base font-bold text-slate-900">Ordini asporto</h3>
                 <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 uppercase">
                   Vendoly Sync
                 </span>

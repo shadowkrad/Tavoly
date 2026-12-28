@@ -252,7 +252,7 @@ export function TakeawayManagementView({
           </div>
           <div>
             <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-              Ordini Asporto & Takeaway
+              Asporto
             </h1>
             <p className="text-xs text-slate-500 mt-1">
               Gestione comande da asporto: presa ordini rapida, avanzamento cucina e ritiro clienti al banco.

@@ -230,7 +230,7 @@ export default function FedeltaPage() {
             <div className="flex items-center gap-2">
               <span className="text-2xl">🎟️</span>
               <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-                Raccolta Punti & Fidelity Card
+                Fedeltà e punti
               </h1>
             </div>
             <p className="text-sm text-slate-500 mt-1">

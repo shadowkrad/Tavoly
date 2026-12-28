@@ -136,7 +136,7 @@ export function FloorPlanView({
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <div className="flex items-center gap-1.5 px-2.5 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200/80 rounded-xl font-bold">
               <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span>{freeTables}/{totalTables} Liberi</span>
+              <span>{freeTables}/{totalTables} liberi</span>
             </div>
 
             <div className="flex items-center gap-1.5 px-2.5 py-1 bg-rose-50 text-rose-800 border border-rose-200/80 rounded-xl font-bold">
@@ -158,14 +158,14 @@ export function FloorPlanView({
 
             {openBillsTotal > 0 && (
               <div className="flex items-center gap-1.5 px-2.5 py-1 bg-amber-100 text-amber-900 border border-amber-300 rounded-xl font-black">
-                <span>🧾 Da Riscuotere: € {openBillsTotal.toFixed(2)}</span>
+                <span>🧾 Da incassare: € {openBillsTotal.toFixed(2)}</span>
               </div>
             )}
           </div>
         </div>
 
         {/* Destra: Azioni Rapide Console */}
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2 [&>button]:min-h-[44px] sm:[&>button]:min-h-0 [&>button]:justify-center">
           {/* Tasto Cassetto Prenotazioni (A Scomparsa) */}
           <button
             type="button"
@@ -220,7 +220,7 @@ export function FloorPlanView({
           <button
             type="button"
             onClick={() => setIsAreasOpen(true)}
-            className="p-2 bg-white border border-slate-200/90 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-50 shadow-xs transition-colors cursor-pointer"
+            className="hidden sm:flex p-2 bg-white border border-slate-200/90 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-50 shadow-xs transition-colors cursor-pointer"
             title="Gestisci Stanze & Sale (Crea, Rinomina, Elimina)"
           >
             <Layers className="w-4 h-4 text-blue-600" />
@@ -230,7 +230,7 @@ export function FloorPlanView({
           <button
             type="button"
             onClick={() => setIsThemeOpen(true)}
-            className="p-2 bg-white border border-slate-200/90 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-50 shadow-xs transition-colors cursor-pointer"
+            className="hidden sm:flex p-2 bg-white border border-slate-200/90 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-50 shadow-xs transition-colors cursor-pointer"
             title="Personalizza Colori Brand"
           >
             <Palette className="w-4 h-4 text-amber-600" />
@@ -244,7 +244,7 @@ export function FloorPlanView({
           >
             <Plus className="w-4 h-4" />
             <span className="hidden sm:inline">Nuova Prenotazione</span>
-            <span className="sm:hidden">Nuova</span>
+            <span className="sm:hidden">Prenota</span>
           </button>
 
           {/* Prendi Comanda Cameriere */}
@@ -255,7 +255,7 @@ export function FloorPlanView({
             title="Prendi comanda tavolo cameriere"
           >
             <ChefHat className="w-4 h-4 text-slate-950" />
-            <span className="hidden sm:inline">Prendi Comanda</span>
+            <span className="hidden sm:inline">Nuova comanda</span>
             <span className="sm:hidden">Comanda</span>
           </button>
         </div>
