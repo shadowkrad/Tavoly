@@ -21,6 +21,39 @@ export default function EmailSettingsCard() {
   const [salvando, setSalvando] = useState(false);
   const [esitoSalva, setEsitoSalva] = useState<{ ok: boolean; message: string } | null>(null);
 
+  const [tipi, setTipi] = useState<{ key: string; titolo: string; desc: string }[]>([]);
+  const [prefs, setPrefs] = useState<Record<string, boolean>>({});
+  const [erroreTipi, setErroreTipi] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/impostazioni/email-prefs")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) {
+          setTipi(d.tipi);
+          setPrefs(d.prefs);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  async function cambiaTipo(key: string, valore: boolean) {
+    const prima = prefs;
+    setPrefs({ ...prefs, [key]: valore });
+    setErroreTipi(false);
+    try {
+      const res = await fetch("/api/impostazioni/email-prefs", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [key]: valore }),
+      });
+      if (!res.ok) throw new Error();
+    } catch {
+      setPrefs(prima);
+      setErroreTipi(true);
+    }
+  }
+
   useEffect(() => {
     fetch("/api/impostazioni/email")
       .then((r) => (r.ok ? r.json() : null))
@@ -98,7 +131,7 @@ export default function EmailSettingsCard() {
       </div>
 
       <p className="text-xs text-slate-600 leading-relaxed">
-        Le conferme dei tavoli e i promemoria arrivano ai clienti in automatico, da un indirizzo sicuro e riconosciuto: non devi configurare nulla.
+        Le conferme dei tavoli e gli avvisi di annullamento arrivano ai clienti in automatico, da un indirizzo sicuro e riconosciuto: non devi configurare nulla.
       </p>
 
       <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2 text-xs">
@@ -114,6 +147,33 @@ export default function EmailSettingsCard() {
         </div>
       </div>
 
+
+      {/* Quali email partono: ogni tipo si accende o si spegne (si salva subito) */}
+      {tipi.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-sm font-bold text-slate-900">Quali email partono</h3>
+          <p className="text-xs text-slate-500">Spegni quelle che non vuoi mandare ai tuoi clienti. La scelta si salva subito.</p>
+          <ul className="space-y-2">
+            {tipi.map((t) => (
+              <li key={t.key}>
+                <label className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-white cursor-pointer min-h-[56px]">
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-slate-900">{t.titolo}</span>
+                    <span className="block text-xs text-slate-500">{t.desc}</span>
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={prefs[t.key] !== false}
+                    onChange={(e) => cambiaTipo(t.key, e.target.checked)}
+                    className="shrink-0 w-6 h-6 accent-emerald-600 cursor-pointer"
+                  />
+                </label>
+              </li>
+            ))}
+          </ul>
+          {erroreTipi && <p className="text-xs font-medium text-rose-600">Non sono riuscito a salvare la scelta: riprova.</p>}
+        </div>
+      )}
 
       {/* Opzioni avanzate: chiuse di default */}
       {scelte && (

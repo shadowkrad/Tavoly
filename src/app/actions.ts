@@ -17,6 +17,8 @@ import { leggiBrand as leggiBrandAnnullamento } from "@/lib/brand-locale";
 async function avvisaClienteAnnullamento(res: { customerName: string; email?: string | null; date: Date; timeSlot: string; guestCount: number }, eraInAttesa: boolean) {
   try {
     if (!res.email || res.email.endsWith(".local") || res.email.endsWith(".invalid")) return;
+    const { emailAttiva } = await import("@/lib/email-prefs");
+    if (!(await emailAttiva("annullamento"))) return;
     const brand = await leggiBrandAnnullamento();
     const data = new Date(res.date).toLocaleDateString("it-IT", { timeZone: "Europe/Rome", weekday: "long", day: "numeric", month: "long", year: "numeric" });
     const tpl = templateAnnullamentoCliente({
@@ -146,8 +148,9 @@ export async function createPublicReservationAction(formData: FormData, opzioni?
 
     await salvaDataNascitaDaModulo({ phoneNumber, name: customerName, email, birthDate: (formData.get("birthDate") as string) || null });
 
-    // Invio notifica email automatica (se email presente)
-    if (email) {
+    // Invio notifica email automatica (se email presente e se il locale non l'ha spenta)
+    const { emailAttiva: emailAttivaConferma } = await import("@/lib/email-prefs");
+    if (email && (await emailAttivaConferma("confermaPrenotazione"))) {
       const formattedDate = reservationDate.toLocaleDateString("it-IT", {
         weekday: "long",
         day: "numeric",

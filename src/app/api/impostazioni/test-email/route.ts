@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 25px; border: 1px solid #bbf7d0; border-radius: 16px; background: #ffffff;">
           <h2 style="color: #059669; margin-top: 0;">🍽️ Tavoly — Email di prova arrivata!</h2>
           <p style="color: #334155; font-size: 14px; line-height: 1.5;">
-            Se leggi questo messaggio, le email ai tuoi clienti (conferme dei tavoli e promemoria) partono correttamente.
+            Se leggi questo messaggio, le email ai tuoi clienti (conferme e annullamenti dei tavoli) partono correttamente.
           </p>
           <div style="background: #ecfdf5; border-left: 4px solid #10b981; padding: 12px 16px; border-radius: 8px; margin: 20px 0; font-size: 13px; color: #065f46;">
             <strong>Destinatario test:</strong> ${toEmail}<br>
