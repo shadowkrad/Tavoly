@@ -60,15 +60,15 @@ interface TabItem {
 const TABS: TabItem[] = [
   {
     id: "ristorante",
-    label: "Ristorante & Sede",
+    label: "Il ristorante",
     shortLabel: "Ristorante",
     iconComponent: UtensilsCrossed,
-    shortDescription: "Anagrafica, P.IVA e recapiti",
+    shortDescription: "Nome, indirizzo e contatti",
     description: "Anagrafica locale, P.IVA, recapiti e indirizzo per i clienti",
   },
   {
     id: "turni",
-    label: "Turni & Coperti",
+    label: "Turni e coperti",
     shortLabel: "Turni",
     iconComponent: Clock,
     shortDescription: "Pranzo, cena e tolleranza",
@@ -76,15 +76,15 @@ const TABS: TabItem[] = [
   },
   {
     id: "email",
-    label: "Email & Notifiche",
+    label: "Email",
     shortLabel: "Email",
     iconComponent: Mail,
-    shortDescription: "Taaaac Engine e conferme",
+    shortDescription: "Conferme ai clienti",
     description: "Canale email Taaaac Mail Engine e conferme prenotazione tavolo",
   },
   {
     id: "whatsapp",
-    label: "WhatsApp & Tavoli",
+    label: "WhatsApp",
     shortLabel: "WhatsApp",
     iconComponent: MessageSquare,
     shortDescription: "Notifiche comande e tavoli",
@@ -92,31 +92,31 @@ const TABS: TabItem[] = [
   },
   {
     id: "telegram",
-    label: "Telegram Hub & Staff",
+    label: "Telegram",
     shortLabel: "Telegram",
     iconComponent: Send,
-    shortDescription: "Bot ed avvisi staff",
+    shortDescription: "Avvisi allo staff",
     description: "Notifiche comande staff su gruppo Telegram e One-Tap Connect clienti a zero crediti",
   },
   {
     id: "fidelity",
-    label: "Fidelity & Punti",
-    shortLabel: "Fidelity",
+    label: "Fedeltà e punti",
+    shortLabel: "Punti",
     iconComponent: Award,
     shortDescription: "Raccolta punti e premi",
     description: "Fidelizzazione clienti con numero di telefono, accredito punti e catalogo premi",
   },
   {
     id: "cucina",
-    label: "Monitor Cucina (KDS)",
-    shortLabel: "Cucina KDS",
+    label: "Schermo cucina",
+    shortLabel: "Cucina",
     iconComponent: ChefHat,
-    shortDescription: "Comande FIFO e monitor pass",
-    description: "Abilitazione schermo cucina KDS, ordini fast-food style e gestione comande",
+    shortDescription: "Comande in cucina",
+    description: "Attiva lo schermo della cucina e le comande",
   },
   {
     id: "asporto",
-    label: "Asporto & Takeaway",
+    label: "Asporto",
     shortLabel: "Asporto",
     iconComponent: ShoppingBag,
     shortDescription: "Regole ritiro e capienza",
@@ -124,31 +124,31 @@ const TABS: TabItem[] = [
   },
   {
     id: "stampante",
-    label: "Stampante Termica",
+    label: "Stampante comande",
     shortLabel: "Stampante",
     iconComponent: Printer,
-    shortDescription: "Comande ESC/POS cucina & bar",
+    shortDescription: "Comande su carta",
     description: "Configurazione stampante termica di rete (porta TCP 9100) per emissione scontrini comanda",
   },
   {
     id: "dispositivi",
-    label: "Dispositivi & Palmari",
+    label: "Dispositivi",
     shortLabel: "Dispositivi",
     iconComponent: Smartphone,
-    shortDescription: "Biometria e palmari sala",
+    shortDescription: "Telefoni e tablet collegati",
     description: "Accesso biometrico FaceID/PIN e revoca/disconnessione palmari da remoto",
   },
   {
     id: "aspetto",
-    label: "Aspetto & Brand",
+    label: "Aspetto",
     shortLabel: "Aspetto",
     iconComponent: Palette,
-    shortDescription: "Live Studio Vetrina",
+    shortDescription: "Logo, foto e colori",
     description: "Visual Showcase Customizer per editare in tempo reale testi, foto sala, cover hero e colori della vetrina",
   },
   {
     id: "carta-grafica",
-    label: "Biglietti & Buoni",
+    label: "Biglietti e buoni",
     shortLabel: "Biglietti",
     iconComponent: CreditCard,
     shortDescription: "Grafica buoni e biglietto da visita",
@@ -168,8 +168,8 @@ interface GruppoImpostazioni {
 const GRUPPI_BASE: { id: string; label: string; shortDescription: string; tabs: SettingsTab[] }[] = [
   { id: "attivita", label: "Attività", shortDescription: "Sede, orari, turni e coperti", tabs: ["ristorante", "turni"] },
   { id: "notifiche", label: "Notifiche", shortDescription: "Email, WhatsApp e Telegram", tabs: ["email", "whatsapp", "telegram"] },
-  { id: "cucina", label: "Cucina e asporto", shortDescription: "Monitor cucina, asporto, stampante", tabs: ["cucina", "asporto", "stampante"] },
-  { id: "fidelity", label: "Fidelity e buoni", shortDescription: "Punti, buoni e biglietti", tabs: ["fidelity", "carta-grafica"] },
+  { id: "cucina", label: "Cucina e asporto", shortDescription: "Schermo cucina, asporto, stampante", tabs: ["cucina", "asporto", "stampante"] },
+  { id: "fidelity", label: "Fedeltà e buoni", shortDescription: "Punti, buoni e biglietti", tabs: ["fidelity", "carta-grafica"] },
   { id: "aspetto", label: "Aspetto", shortDescription: "Logo, colori e vetrina", tabs: ["aspetto"] },
   { id: "dispositivi", label: "Dispositivi", shortDescription: "Palmari e accessi", tabs: ["dispositivi"] },
 ];
@@ -187,7 +187,7 @@ function costruisciGruppi(isAddonActive: (id: any) => boolean): GruppoImpostazio
     if (g.id === "fidelity") {
       if (!fidelityAttivo) continue;
       tabs = tabs.filter((t) => (t === "fidelity" ? loyalty : true));
-      label = loyalty && buoni ? "Fidelity e buoni" : loyalty ? "Fidelity" : "Buoni e biglietti";
+      label = loyalty && buoni ? "Fedeltà e buoni" : loyalty ? "Fedeltà" : "Buoni e biglietti";
     }
     if (g.id === "aspetto" && !fidelityAttivo) tabs.push("carta-grafica");
     const prima = TABS.find((t) => t.id === tabs[0]);
@@ -288,11 +288,11 @@ export default function TavolyImpostazioniPage() {
   const gruppi = costruisciGruppi(isAddonActive);
   const [activeGroup, setActiveGroup] = useState<string>("attivita");
   const gruppoAttivo = gruppi.find((g) => g.id === activeGroup) || gruppi[0];
-  const inGruppo = (t: SettingsTab) => gruppoAttivo.tabs.includes(t);
-  const titoloSezione = (t: SettingsTab) =>
-    gruppoAttivo.tabs.length > 1 ? (
-      <h2 className="text-base font-semibold text-slate-900 pt-2">{TABS.find((x) => x.id === t)?.label}</h2>
-    ) : null;
+  // dentro un gruppo si vede una sezione alla volta: scegli con i tasti in alto
+  const [sezioneScelta, setSezioneScelta] = useState<string>("");
+  const sezioneAttiva = gruppoAttivo.tabs.includes(sezioneScelta as SettingsTab) ? sezioneScelta : gruppoAttivo.tabs[0];
+  const inGruppo = (t: SettingsTab) => sezioneAttiva === t;
+  const titoloSezione = (_t: SettingsTab) => null;
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [kdsSaving, setKdsSaving] = useState(false);
@@ -601,13 +601,13 @@ export default function TavolyImpostazioniPage() {
   const ActiveIcon = gruppoAttivo.iconComponent;
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-24 lg:pb-12">
+    <div className="space-y-6 max-w-6xl mx-auto pb-40 md:pb-28 lg:pb-12">
       {/* Intestazione Principale */}
-      <div className="bg-white border border-slate-200/90 rounded-3xl p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white border border-slate-200/90 rounded-3xl p-4 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
+          <h1 className="text-xl sm:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
             <Settings className="w-7 h-7 text-emerald-600" />
-            Impostazioni Tavoly
+            Impostazioni
           </h1>
         </div>
 
@@ -633,7 +633,7 @@ export default function TavolyImpostazioniPage() {
       </div>
 
       {!gruppoAttivo.tabs.every((t) => t === "aspetto") && (
-        <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 p-3 bg-white/95 border-t border-slate-200">
+        <div className="lg:hidden fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] md:bottom-0 z-[45] p-3 bg-white/95 border-t border-slate-200">
           <button
             onClick={() => handleSave()}
             disabled={saving}
@@ -758,7 +758,26 @@ export default function TavolyImpostazioniPage() {
         </aside>
 
         {/* COLONNA DESTRA: PANNELLO CONTENUTI */}
-        <main className="lg:col-span-8 xl:col-span-9 space-y-6">
+        <main className="lg:col-span-8 xl:col-span-9 space-y-4 sm:space-y-6 min-w-0">
+          {gruppoAttivo.tabs.length > 1 && (
+            <div className="grid grid-flow-col auto-cols-fr gap-1.5 sm:gap-2">
+              {gruppoAttivo.tabs.map((t) => {
+                const on = sezioneAttiva === t;
+                return (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setSezioneScelta(t)}
+                    className={`h-11 px-1 rounded-xl border text-xs sm:text-sm font-semibold min-w-0 truncate cursor-pointer ${
+                      on ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-700 border-slate-200"
+                    }`}
+                  >
+                    {TABS.find((x) => x.id === t)?.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
       {/* CONTENUTO SCHEDE */}
 
@@ -1177,7 +1196,7 @@ export default function TavolyImpostazioniPage() {
               <div className="flex items-center gap-2">
                 <ChefHat className="w-5 h-5 text-amber-500" />
                 <h3 className="text-sm font-bold text-slate-900">
-                  Gestione Monitor Cucina (KDS - Kitchen Display System)
+                  Schermo cucina
                 </h3>
               </div>
               <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
@@ -1210,7 +1229,7 @@ export default function TavolyImpostazioniPage() {
                   )}
                 </label>
                 <p className="text-[11px] text-slate-500 leading-relaxed">
-                  Mostra la voce &quot;Monitor Cucina (KDS)&quot; nella barra laterale e abilita la schermata dinamica in cucina ordinata per arrivo (FIFO) con timer di attesa colorati, gestione rapida varianti e pulsanti touch per il personale al pass.
+                  Mostra la voce «Schermo cucina» nel menu: la cucina vede le comande in ordine di arrivo, con il tempo di attesa a colori e tasti grandi da toccare.
                 </p>
               </div>
               <input
@@ -1230,7 +1249,7 @@ export default function TavolyImpostazioniPage() {
                   <div className="flex items-center gap-2">
                     <Tv className="w-4 h-4 text-emerald-700" />
                     <span className="text-xs font-bold text-emerald-900">
-                      Schermo KDS Pronto per l&apos;uso
+                      Schermo cucina pronto
                     </span>
                   </div>
                   <Link
@@ -1264,7 +1283,7 @@ export default function TavolyImpostazioniPage() {
                 className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer flex items-center gap-1.5"
               >
                 <Save className="w-3.5 h-3.5" />
-                <span>{kdsSaving ? "Salvataggio..." : "Salva Stato Monitor KDS"}</span>
+                <span>{kdsSaving ? "Salvataggio..." : "Salva schermo cucina"}</span>
               </button>
             </div>
           </div>
