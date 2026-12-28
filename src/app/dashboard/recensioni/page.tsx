@@ -9,7 +9,7 @@ export default function TavolyRecensioniPage() {
     <AddonModuleGuard
       addonId={TAAAAC_ADDONS.GOOGLE_REVIEWS}
       title="Booster Recensioni Google Maps per Ristoranti"
-      description="Scala le classifiche locali di Google Maps e TripAdvisor: invia un messaggio WhatsApp di ringraziamento a fine serata con invito a lasciare 5 stelle oppure posiziona i cavalieri QR al tavolo."
+      description="Scala le classifiche locali di Google Maps e TripAdvisor: invia un messaggio di ringraziamento a fine serata con invito a lasciare 5 stelle oppure posiziona i cavalieri QR al tavolo."
       icon="⭐"
     >
       <div className="space-y-6">
@@ -35,7 +35,7 @@ export default function TavolyRecensioniPage() {
           </div>
 
           <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs space-y-3">
-            <h3 className="font-bold text-sm text-slate-900">Messaggio Ringraziamento WhatsApp</h3>
+            <h3 className="font-bold text-sm text-slate-900">Messaggio di ringraziamento</h3>
             <p className="text-xs text-slate-500">
               La mattina seguente la cena: &quot;Grazie per aver cenato da noi! Ti è piaciuta la serata? Il tuo parere su Google è prezioso per noi.&quot;
             </p>
