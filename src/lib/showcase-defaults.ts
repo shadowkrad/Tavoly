@@ -257,7 +257,7 @@ export const DEFAULT_TAVOLY_SHOWCASE_CONFIG: ShowcaseConfig = {
     locationTitle: "Posizione & Location",
     contactTitle: "Dove Trovarci & Prenotazioni",
     bookingCtaTitle: "Prenota il tuo Tavolo in pochi secondi",
-    bookingCtaSubtitle: "Scegli il turno, l'orario e i coperti desiderati. Riceverai la conferma immediata della sala e il promemoria su WhatsApp.",
+    bookingCtaSubtitle: "Scegli il turno, l'orario e i coperti desiderati. Riceverai la conferma della sala.",
     bookingCtaButton: "Apri Form Prenotazione",
     heroCardTitle: "Ospitalità & Sala",
     heroCardSubtitle: "Tavoli in tempo reale",

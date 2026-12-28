@@ -151,7 +151,7 @@ export default async function PrenotazioneTavoloPage() {
 
           <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
             <Sparkles className="w-3.5 h-3.5" />
-            {takeawaySettings.enabled ? "Tavolo & Asporto Online" : "Conferma Istantanea & WhatsApp"}
+            {takeawaySettings.enabled ? "Tavolo & Asporto Online" : "Prenota il tuo tavolo"}
           </span>
         </div>
 

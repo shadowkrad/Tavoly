@@ -1593,7 +1593,7 @@ export default function ShowcaseVisualStudio() {
                   {[
                     { key: "showHero", label: "Schermata Hero di Benvenuto", desc: "Copertina, claim e pulsanti principali" },
                     { key: "showMenuLink", label: "Link Menù Digitale nella Vetrina", desc: "Mostra il pulsante Menù Digitale nella navbar e nella schermata di benvenuto" },
-                    { key: "showTrustBadges", label: "Badges di Affidabilità", desc: "Conferma istantanea, WhatsApp, zero attesa" },
+                    { key: "showTrustBadges", label: "Badges di Affidabilità", desc: "Conferma rapida, zero attesa" },
                     { key: "showTakeawayCta", label: "Pulsante Ordina da Asporto", desc: "Mostra il tasto takeaway nella vetrina" },
                     { key: "showGallery", label: "Galleria Foto Sala & Cucina", desc: "Griglia immagini atmosfera e mise en place" },
                     { key: "showServices", label: "Sezione Esperienze & Momenti", desc: "Colazioni, pranzi veloci, aperitivi e cene" },
@@ -1645,7 +1645,7 @@ export default function ShowcaseVisualStudio() {
                     <span>Badges di Garanzia & Affidabilità</span>
                   </h3>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    Rassicurano il cliente con punti di forza (es. Zero Attesa, Notifiche WhatsApp).
+                    Rassicurano il cliente con punti di forza (es. Zero Attesa, Conferma rapida).
                   </p>
                 </div>
 
@@ -2031,7 +2031,7 @@ export default function ShowcaseVisualStudio() {
                 </div>
                 <h4 className="text-xs sm:text-sm font-black text-slate-900">Prenota il tuo Tavolo in Tempo Reale</h4>
                 <p className="text-[10px] text-slate-500 max-w-xs mx-auto">
-                  Scegli turno, orario e numero ospiti con conferma istantanea via WhatsApp.
+                  Scegli turno, orario e numero ospiti con conferma rapida.
                 </p>
                 <div className="pt-1">
                   <span

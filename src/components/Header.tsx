@@ -8,7 +8,7 @@ interface HeaderProps {
 }
 
 const MODULE_LABELS: Record<AddonModule, { label: string; icon: React.ComponentType<{ className?: string }> }> = {
-  WHATSAPP_REMINDERS: { label: "WhatsApp Bot", icon: MessageSquare },
+  WHATSAPP_REMINDERS: { label: "Chat WhatsApp", icon: MessageSquare },
   LOYALTY_CARD: { label: "Loyalty Card", icon: Award },
   VENDOLY_CHANNEL_MANAGER: { label: "Vendoly Sync", icon: RefreshCw },
   DIGITAL_MENU_SYNC: { label: "Menu Digitale", icon: UtensilsCrossed },

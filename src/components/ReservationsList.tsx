@@ -110,7 +110,7 @@ export function ReservationsList({
         {hasWhatsAppModule && (
           <div className="hidden sm:flex items-center gap-1.5 text-xs text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200/80 font-semibold">
             <MessageSquare className="w-3.5 h-3.5" />
-            <span>WhatsApp Bot</span>
+            <span>Chat WhatsApp</span>
           </div>
         )}
       </div>
