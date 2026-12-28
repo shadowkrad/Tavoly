@@ -20,9 +20,66 @@ export interface SendMailParams {
   };
 }
 
+// Invio con il server di posta del ristorante o con un servizio esterno (scelto in Impostazioni → Email)
+async function inviaConScelta(
+  params: SendMailParams,
+  imp: import("@/lib/email-impostazioni").ImpostazioniEmail
+): Promise<{ success: boolean; id?: string; error?: string }> {
+  const nome = params.senderName || "Tavoly Ristorante";
+  try {
+    if (imp.provider === "RESEND") {
+      if (!imp.resendApiKey) return { success: false, error: "Manca la chiave del servizio di invio." };
+      let da = imp.smtpFrom || "onboarding@resend.dev";
+      if (!da.includes("<")) da = `${nome} <${da}>`;
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${imp.resendApiKey}` },
+        body: JSON.stringify({
+          from: da,
+          to: [params.to],
+          subject: params.subject,
+          html: params.html,
+          text: params.text,
+          reply_to: params.replyTo,
+        }),
+      });
+      const data: any = await res.json().catch(() => ({}));
+      if (!res.ok) return { success: false, error: `Servizio di invio: ${data?.message || `errore ${res.status}`}` };
+      return { success: true, id: data?.id };
+    }
+    // SMTP: server di posta del ristorante
+    if (!imp.smtpHost || !imp.smtpUser) {
+      return { success: false, error: "Mancano il server di posta o l'utente." };
+    }
+    const nodemailer = (await import("nodemailer")).default;
+    const trasporto = nodemailer.createTransport({
+      host: imp.smtpHost,
+      port: imp.smtpPort,
+      secure: imp.smtpPort === 465,
+      auth: { user: imp.smtpUser, pass: imp.smtpPassword },
+    });
+    const indirizzo = imp.smtpFrom || imp.smtpUser;
+    const info = await trasporto.sendMail({
+      from: indirizzo.includes("<") ? indirizzo : `${nome} <${indirizzo}>`,
+      to: params.to,
+      subject: params.subject,
+      html: params.html,
+      text: params.text,
+      replyTo: params.replyTo,
+    });
+    return { success: true, id: info.messageId };
+  } catch (err: any) {
+    return { success: false, error: err?.message || "Errore durante l'invio dell'email" };
+  }
+}
+
 export async function sendNotificationMail(
   params: SendMailParams
 ): Promise<{ success: boolean; id?: string; error?: string }> {
+  const { leggiImpostazioniEmail } = await import("@/lib/email-impostazioni");
+  const imp = await leggiImpostazioniEmail();
+  if (imp.provider !== "TAAAAC") return inviaConScelta(params, imp);
+
   const coreUrls = [
     process.env.TAAAAC_INTERNAL_URL || "http://taaaac-core:3000",
     process.env.TAAAAC_CORE_URL || "https://taaaac.eu",
