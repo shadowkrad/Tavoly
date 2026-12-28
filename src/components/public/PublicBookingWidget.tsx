@@ -127,7 +127,7 @@ export function PublicBookingWidget({ shifts = DEFAULT_SHIFTS }: PublicBookingWi
         return;
       }
       if (!customerPhone.trim() || customerPhone.replace(/\D/g, "").length < 6) {
-        setErrorMsg("Inserisci un numero di cellulare valido per la conferma WhatsApp.");
+        setErrorMsg("Inserisci un numero di cellulare valido per essere ricontattato.");
         return;
       }
       if (!privacyAccepted) {
@@ -199,9 +199,9 @@ export function PublicBookingWidget({ shifts = DEFAULT_SHIFTS }: PublicBookingWi
         <div className="mt-5 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-start gap-3 text-left">
           <MessageSquare className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
           <div>
-            <p className="font-bold">Notifica WhatsApp Inviata a {customerPhone}</p>
+            <p className="font-bold">Prenotazione registrata</p>
             <p className="text-emerald-700 mt-0.5">
-              Troverai il promemoria automatico e le indicazioni per raggiungerci direttamente sul tuo smartphone.
+              Il ristorante ti contatterà al {customerPhone} se serve. Qui sotto puoi ricevere il promemoria su Telegram.
             </p>
           </div>
         </div>
@@ -464,7 +464,7 @@ export function PublicBookingWidget({ shifts = DEFAULT_SHIFTS }: PublicBookingWi
           <div className="space-y-4 animate-in fade-in duration-200">
             <div>
               <h2 className="text-lg font-bold text-slate-900">Chi effettua la prenotazione?</h2>
-              <p className="text-xs text-slate-500 mt-0.5">I dati servono per la conferma del tavolo e il promemoria WhatsApp.</p>
+              <p className="text-xs text-slate-500 mt-0.5">I dati servono per la conferma del tavolo.</p>
             </div>
 
             <div>
@@ -483,7 +483,7 @@ export function PublicBookingWidget({ shifts = DEFAULT_SHIFTS }: PublicBookingWi
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Cellulare per Conferma WhatsApp *
+                Cellulare *
               </label>
               <input
                 type="tel"
@@ -531,7 +531,7 @@ export function PublicBookingWidget({ shifts = DEFAULT_SHIFTS }: PublicBookingWi
                   className="w-4 h-4 accent-blue-600 rounded mt-0.5 cursor-pointer"
                 />
                 <span>
-                  Accetto l&apos;informativa sulla privacy (GDPR) e l&apos;invio del promemoria automatico WhatsApp per la mia prenotazione.
+                  Accetto l&apos;informativa sulla privacy (GDPR) e il contatto da parte del ristorante per la mia prenotazione.
                 </span>
               </label>
             </div>

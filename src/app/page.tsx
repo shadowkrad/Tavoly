@@ -572,7 +572,7 @@ export default async function PublicShowcasePage() {
             {showcase.customLabels?.bookingCtaTitle || "Prenota il tuo Tavolo in pochi secondi"}
           </h3>
           <p className="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto leading-relaxed">
-            {showcase.customLabels?.bookingCtaSubtitle || "Scegli il turno, l'orario e i coperti desiderati. Riceverai la conferma immediata della sala e il promemoria su WhatsApp."}
+            {showcase.customLabels?.bookingCtaSubtitle || "Scegli il turno, l'orario e i coperti desiderati. Riceverai la conferma della sala."}
           </p>
           <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
             <Link
