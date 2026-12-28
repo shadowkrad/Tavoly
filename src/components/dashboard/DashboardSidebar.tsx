@@ -51,17 +51,17 @@ const baseNavGroups: NavGroup[] = [
     icon: LayoutGrid,
     items: [
       { href: "/dashboard", label: "Mappa tavoli", icon: LayoutGrid },
-      { href: "/dashboard/prenotazioni", label: "Prenotazioni e turni", icon: CalendarDays },
-      { href: "/dashboard/staff", label: "Staff e camerieri", icon: ChefHat },
+      { href: "/dashboard/prenotazioni", label: "Prenotazioni", icon: CalendarDays },
+      { href: "/dashboard/staff", label: "Camerieri", icon: ChefHat },
     ],
   },
   {
     id: "cucina",
-    label: "Cucina e asporto",
+    label: "Cucina",
     icon: UtensilsCrossed,
     items: [
-      { href: "/dashboard/menu", label: "Menù digitale QR", icon: UtensilsCrossed },
-      { href: "/dashboard/asporto", label: "Asporto e delivery", icon: ShoppingBag },
+      { href: "/dashboard/menu", label: "Menù digitale", icon: UtensilsCrossed },
+      { href: "/dashboard/asporto", label: "Asporto", icon: ShoppingBag },
     ],
   },
 ];
@@ -72,42 +72,42 @@ const addonNavLinks = [
   {
     addonId: TAAAAC_ADDONS.LOYALTY_CARD,
     href: "/dashboard/fedelta",
-    label: "Raccolta Punti",
+    label: "Fedeltà e punti",
     icon: Award,
     badge: "Fidelity",
   },
   {
     addonId: TAAAAC_ADDONS.MARKETING_1CLICK,
     href: "/dashboard/marketing",
-    label: "Marketing 1-Click",
+    label: "Promozioni",
     icon: Share2,
     badge: "Promo",
   },
   {
     addonId: TAAAAC_ADDONS.GIFT_CARDS,
     href: "/dashboard/gift-cards",
-    label: "Buoni Regalo",
+    label: "Buoni",
     icon: Gift,
     badge: "Voucher",
   },
   {
     addonId: TAAAAC_ADDONS.GRAFICA_CARTE,
     href: "/dashboard/grafica-carte",
-    label: "Grafica carte",
+    label: "Grafica carte e buoni",
     icon: Palette,
     badge: "Stile",
   },
   {
     addonId: TAAAAC_ADDONS.GRAFICA_CARTE,
     href: "/dashboard/galleria-ai",
-    label: "Galleria AI",
+    label: "Foto AI",
     icon: Images,
     badge: "AI",
   },
   {
     addonId: TAAAAC_ADDONS.GOOGLE_REVIEWS,
     href: "/dashboard/recensioni",
-    label: "Recensioni Google",
+    label: "Recensioni",
     icon: Star,
     badge: "Rating",
   },
@@ -131,7 +131,7 @@ export default function DashboardSidebar({ kdsEnabled = false, collaboratore = f
   const navGroups = useMemo<NavGroup[]>(() => {
     const gruppi = baseNavGroups.map((g) =>
       g.id === "cucina" && kdsEnabled
-        ? { ...g, items: [...g.items, { href: "/dashboard/cucina", label: "Monitor cucina", icon: ChefHat }] }
+        ? { ...g, items: [...g.items, { href: "/dashboard/cucina", label: "Schermo cucina", icon: ChefHat }] }
         : g
     );
     if (!collaboratore) return gruppi;
@@ -153,10 +153,21 @@ export default function DashboardSidebar({ kdsEnabled = false, collaboratore = f
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, navGroups]);
 
+  const vociBarraBassa = [
+    { href: "/dashboard", label: "Tavoli", icon: "🍽️" },
+    { href: "/dashboard/prenotazioni", label: "Prenotazioni", icon: "📅" },
+    { href: "/dashboard/asporto", label: "Asporto", icon: "🛍️" },
+    ...(collaboratore
+      ? kdsEnabled
+        ? [{ href: "/dashboard/cucina", label: "Cucina", icon: "👨‍🍳" }]
+        : []
+      : [{ href: "/dashboard/clienti", label: "Clienti", icon: "👥" }]),
+  ];
+
   return (
     <>
       {/* Mobile Top Bar */}
-      <div className="md:hidden flex items-center justify-between px-4 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] bg-emerald-950 text-white border-b border-emerald-800 sticky top-0 z-40">
+      <div className="lg:hidden flex items-center justify-between px-4 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] bg-emerald-950 text-white border-b border-emerald-800 sticky top-0 z-40">
         <Link href="/dashboard" className="flex items-center gap-1.5 min-w-0">
           <TaaaacLogo iconSize={20} textSize="text-base" showBadge={true} badgeText="Tavoly" dark={true} />
         </Link>
@@ -164,7 +175,7 @@ export default function DashboardSidebar({ kdsEnabled = false, collaboratore = f
           <NotificationBell placement="topbar" dark={true} />
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
-            className="p-2 rounded-lg text-emerald-200 hover:text-white hover:bg-emerald-900 transition-colors"
+            className="hidden md:flex min-w-[44px] min-h-[44px] items-center justify-center rounded-lg text-emerald-200 hover:text-white hover:bg-emerald-900 transition-colors"
             aria-label="Menu"
           >
             {mobileOpen ? "✕" : "☰"}
@@ -175,15 +186,15 @@ export default function DashboardSidebar({ kdsEnabled = false, collaboratore = f
       {/* Drawer Overlay */}
       {mobileOpen && (
         <div
-          className="md:hidden fixed inset-0 bg-slate-950/60 z-40 backdrop-blur-xs"
+          className="lg:hidden fixed inset-0 bg-slate-950/60 z-[46] backdrop-blur-xs"
           onClick={() => setMobileOpen(false)}
         />
       )}
 
       {/* Sidebar Desktop & Mobile */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-emerald-950 text-emerald-100 border-r border-emerald-800/80 flex flex-col h-[100dvh] max-h-[100dvh] transition-transform duration-200 ease-in-out ${
-          mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
+        className={`fixed inset-y-0 left-0 z-50 w-64 max-w-[85vw] bg-emerald-950 text-emerald-100 border-r border-emerald-800/80 flex flex-col h-[100dvh] max-h-[100dvh] transition-transform duration-200 ease-in-out ${
+          mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
       >
         {/* Brand */}
@@ -192,10 +203,10 @@ export default function DashboardSidebar({ kdsEnabled = false, collaboratore = f
             <TaaaacLogo iconSize={22} textSize="text-base" showBadge={true} badgeText="Tavoly" dark={true} />
           </Link>
           <div className="flex items-center gap-1 shrink-0">
-            <NotificationBell placement="sidebar" dark={true} />
+            <span className="hidden lg:block"><NotificationBell placement="sidebar" dark={true} /></span>
             <button
               onClick={() => setMobileOpen(false)}
-              className="md:hidden text-emerald-200 hover:text-white p-1 rounded-lg hover:bg-emerald-900 transition-colors"
+              className="lg:hidden text-emerald-200 hover:text-white p-1 rounded-lg hover:bg-emerald-900 transition-colors"
             >
               ✕
             </button>
@@ -268,7 +279,7 @@ export default function DashboardSidebar({ kdsEnabled = false, collaboratore = f
           {/* Add-ons Section */}
           {!collaboratore && activeAddons.length > 0 && (
             <div className="pt-4 pb-1">
-              <p className="text-xs font-semibold text-emerald-300 px-3 pb-1">Moduli attivi</p>
+              <p className="text-xs font-semibold text-emerald-300 px-3 pb-1">Promozione e clienti</p>
               <div className="space-y-0.5">
                 {activeAddons.map((item) => {
                   const active = isActive(item.href);
@@ -308,7 +319,7 @@ export default function DashboardSidebar({ kdsEnabled = false, collaboratore = f
         </nav>
 
         {/* Bottom Bar: Link Vetrina & Info */}
-        <div className="p-3 border-t border-emerald-800/80 bg-emerald-900/60 space-y-2">
+        <div className="p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-emerald-800/80 bg-emerald-900/60 space-y-2">
           <SidebarPwaInstall onAction={() => setMobileOpen(false)} />
           {collaboratore && (
             <button
@@ -329,18 +340,47 @@ export default function DashboardSidebar({ kdsEnabled = false, collaboratore = f
           >
             <span className="flex items-center gap-2">
               <ExternalLink className="w-3.5 h-3.5 text-emerald-300" />
-              Vedi Vetrina Pubblica
+              Sito vetrina
             </span>
             <ChevronRight className="w-3.5 h-3.5" />
           </Link>
           <div className="flex items-center justify-between px-1 text-[10px] text-emerald-300/80 font-mono">
             <span>Tavoly · Taaaac</span>
             <span className="bg-emerald-950/80 text-emerald-300 border border-emerald-800/70 px-1.5 py-0.5 rounded text-[9px] font-mono">
-              v{process.env.NEXT_PUBLIC_APP_VERSION || "1.0.0"}{process.env.NEXT_PUBLIC_GIT_COMMIT ? ` · ${process.env.NEXT_PUBLIC_GIT_COMMIT}` : ""}
+              v{process.env.NEXT_PUBLIC_APP_VERSION || "1.0.0"}
             </span>
           </div>
         </div>
       </aside>
+
+      {/* Barra in basso (solo telefono): le cose di ogni giorno + il menu completo */}
+      <nav
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 grid pb-[env(safe-area-inset-bottom)]"
+        style={{ gridTemplateColumns: `repeat(${vociBarraBassa.length + 1}, minmax(0, 1fr))` }}
+        aria-label="Navigazione principale"
+      >
+        {vociBarraBassa.map((v) => {
+          const attiva = isActive(v.href);
+          return (
+            <Link
+              key={v.href}
+              href={v.href}
+              className={`flex flex-col items-center justify-center gap-0.5 min-h-[56px] text-[11px] font-semibold ${attiva ? "text-emerald-700" : "text-slate-500"}`}
+            >
+              <span className="text-xl leading-none">{v.icon}</span>
+              <span>{v.label}</span>
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setMobileOpen(true)}
+          className="flex flex-col items-center justify-center gap-0.5 min-h-[56px] text-[11px] font-semibold text-slate-500 cursor-pointer"
+        >
+          <span className="text-xl leading-none">☰</span>
+          <span>Altro</span>
+        </button>
+      </nav>
     </>
   );
 }

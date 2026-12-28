@@ -31,7 +31,7 @@ export default async function CucinaDashboardPage() {
         </div>
         <div className="space-y-2">
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            Monitor Cucina KDS Disattivato
+            Schermo cucina non attivo
           </h1>
           <p className="text-sm text-slate-500 max-w-md mx-auto">
             Il modulo Monitor Cucina (KDS) è attualmente disabilitato. Puoi attivarlo istantaneamente qui sotto oppure gestirlo dalle impostazioni di sala.

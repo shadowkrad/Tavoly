@@ -359,7 +359,7 @@ export default function MarketingHub({ settore }: { settore: SettoreMarketing })
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h1 className={`text-2xl font-black tracking-tight flex items-center gap-2 ${suSfondoScuro ? "text-white" : "text-slate-900"}`}>
-            <span>📣</span> Marketing, Compleanni & Clienti
+            <span>📣</span> Promozioni, compleanni e clienti
           </h1>
           <p className={`text-xs sm:text-sm mt-1 ${suSfondoScuro ? "text-slate-300" : "text-slate-500"}`}>
             Coccola chi compie gli anni, premia i clienti fedeli e fai tornare chi manca da un po&apos; con messaggi WhatsApp 1-clic personalizzati.

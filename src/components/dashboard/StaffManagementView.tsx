@@ -171,7 +171,7 @@ export function StaffManagementView({
             </div>
             <div>
               <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-                Staff & Camerieri di Sala
+                Camerieri
                 <span className="text-xs font-mono font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-200">
                   {stats.active} Attivi
                 </span>

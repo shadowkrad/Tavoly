@@ -352,10 +352,10 @@ export function BookingsManagementView({
             <div className="w-9 h-9 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center shadow-xs">
               <CalendarDays className="w-5 h-5 text-emerald-600" />
             </div>
-            <span>Registro Prenotazioni Tavoli</span>
+            <span>Prenotazioni</span>
           </h1>
           <p className="text-xs text-slate-500 font-medium mt-1">
-            Gestione servizio odierno, pianificazione turni futuri e consultazione storico clienti
+            Il servizio di oggi, i turni e lo storico dei clienti
           </p>
         </div>
 
@@ -586,7 +586,7 @@ export function BookingsManagementView({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cerca per cliente, telefono, note (es. celiaco, bimbo) o tavolo..."
+              placeholder="Cerca cliente, telefono o tavolo"
               className="w-full pl-10 pr-9 py-2 text-xs bg-slate-50 border border-slate-200/90 rounded-2xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all font-medium"
             />
             {searchQuery && (
@@ -614,7 +614,7 @@ export function BookingsManagementView({
               >
                 <Sparkles className="w-3.5 h-3.5 text-purple-600" />
                 <span>
-                  {forceGlobalSearch ? "Ricerca in Tutte le Date Attiva" : "Cerca in Tutto lo Storico"}
+                  {forceGlobalSearch ? "Cerca in tutte le date: attivo" : "Cerca in tutto lo storico"}
                 </span>
               </button>
             </div>
@@ -910,7 +910,7 @@ export function BookingsManagementView({
                       </div>
                       <p className="text-xs text-slate-500">
                         {searchQuery.trim()
-                          ? `Nessuna prenotazione corrisponde alla ricerca "${searchQuery}". Prova a cliccare su "Cerca in Tutto lo Storico".`
+                          ? `Nessuna prenotazione corrisponde alla ricerca "${searchQuery}". Prova a cliccare su "Cerca in tutto lo storico".`
                           : "Non ci sono prenotazioni registrate per i filtri temporali selezionati."}
                       </p>
                       <button

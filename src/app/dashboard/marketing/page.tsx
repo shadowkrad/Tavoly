@@ -8,7 +8,7 @@ export default function TavolyMarketingPage() {
   return (
     <AddonModuleGuard
       addonId={TAAAAC_ADDONS.MARKETING_1CLICK}
-      title="Marketing, Compleanni & Studio Grafico per Ristoranti"
+      title="Promozioni, compleanni e grafica"
       description="Invia auguri di compleanno con buono regalo, avvisa chi è vicino a un premio fedeltà, riattiva i clienti che mancano da tempo e crea locandine AI."
       icon="📣"
     >

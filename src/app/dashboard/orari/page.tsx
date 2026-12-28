@@ -171,7 +171,7 @@ export default function TavolyOrariPage() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 flex items-center gap-2">
             <Clock className="w-6 h-6 text-emerald-600" />
-            Orari, Turni & Calendario Festività
+            Orari e festività
           </h1>
           <p className="text-sm text-slate-500 mt-1">
             Configura gli orari dei servizi, le festività italiane, le ferie e le aperture speciali (Pranzo di Natale, Cenone di Capodanno, Pasqua).
