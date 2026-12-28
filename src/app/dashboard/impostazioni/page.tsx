@@ -46,7 +46,7 @@ import { OrariSettimanaliConfig, GIORNI_SETTIMANA_DEFAULT } from "@/lib/orari-se
 import EditorCartaGrafica from "@/components/carta-grafica/EditorCartaGrafica";
 import { Send, Award, CreditCard } from "lucide-react";
 
-type SettingsTab = "ristorante" | "turni" | "email" | "whatsapp" | "telegram" | "fidelity" | "cucina" | "asporto" | "stampante" | "dispositivi" | "aspetto" | "carta-grafica";
+type SettingsTab = "ristorante" | "turni" | "email" | "telegram" | "fidelity" | "cucina" | "asporto" | "stampante" | "dispositivi" | "aspetto" | "carta-grafica";
 
 interface TabItem {
   id: SettingsTab;
@@ -81,14 +81,6 @@ const TABS: TabItem[] = [
     iconComponent: Mail,
     shortDescription: "Conferme ai clienti",
     description: "Canale email Taaaac Mail Engine e conferme prenotazione tavolo",
-  },
-  {
-    id: "whatsapp",
-    label: "WhatsApp",
-    shortLabel: "WhatsApp",
-    iconComponent: MessageSquare,
-    shortDescription: "Notifiche comande e tavoli",
-    description: "Notifiche automatiche WhatsApp di conferma tavolo e stato comande",
   },
   {
     id: "telegram",
@@ -167,7 +159,7 @@ interface GruppoImpostazioni {
 
 const GRUPPI_BASE: { id: string; label: string; shortDescription: string; tabs: SettingsTab[] }[] = [
   { id: "attivita", label: "Attività", shortDescription: "Sede, orari, turni e coperti", tabs: ["ristorante", "turni"] },
-  { id: "notifiche", label: "Notifiche", shortDescription: "Email, WhatsApp e Telegram", tabs: ["email", "whatsapp", "telegram"] },
+  { id: "notifiche", label: "Notifiche", shortDescription: "Email e Telegram", tabs: ["email", "telegram"] },
   { id: "cucina", label: "Cucina e asporto", shortDescription: "Schermo cucina, asporto, stampante", tabs: ["cucina", "asporto", "stampante"] },
   { id: "fidelity", label: "Fedeltà e buoni", shortDescription: "Punti, buoni e biglietti", tabs: ["fidelity", "carta-grafica"] },
   { id: "aspetto", label: "Aspetto", shortDescription: "Logo, colori e vetrina", tabs: ["aspetto"] },
@@ -389,7 +381,6 @@ export default function TavolyImpostazioniPage() {
     cenaPrimoTurno: "19:30 - 22:00",
     cenaSecondoTurno: "", // Opzionale per locali a turno unico
     tolleranzaRitardoMinuti: "15",
-    whatsappAbilitato: true,
     colorePrimario: "#064e3b",
     coloreAccento: "#059669",
     logoUrl: "",
@@ -484,7 +475,6 @@ export default function TavolyImpostazioniPage() {
               orariSettimanaliConfig: data.orariSettimanaliConfig || f.orariSettimanaliConfig,
               menuShowImages: data.menuShowImages !== undefined ? Boolean(data.menuShowImages) : f.menuShowImages,
               kdsEnabled: resolvedKds,
-              whatsappAbilitato: data.whatsappAbilitato !== undefined ? Boolean(data.whatsappAbilitato) : f.whatsappAbilitato,
               copertiInterni: data.copertiInterni || f.copertiInterni,
               copertiDehors: data.copertiDehors || f.copertiDehors,
               copertiVeranda: data.copertiVeranda || f.copertiVeranda,
@@ -572,7 +562,6 @@ export default function TavolyImpostazioniPage() {
           orariSettimanaliConfig: form.orariSettimanaliConfig,
           menuShowImages: form.menuShowImages,
           kdsEnabled: form.kdsEnabled,
-          whatsappAbilitato: form.whatsappAbilitato,
           copertiInterni: form.copertiInterni,
           copertiDehors: form.copertiDehors,
           copertiVeranda: form.copertiVeranda,
@@ -1084,42 +1073,6 @@ export default function TavolyImpostazioniPage() {
       {inGruppo("email") && (
         <div className="space-y-4">
           <EmailSettingsCard />
-        </div>
-      )}
-
-      {/* TAB 4: WHATSAPP & TAVOLI */}
-      {inGruppo("whatsapp") && titoloSezione("whatsapp")}
-      {inGruppo("whatsapp") && (
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-5">
-          <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200">
-            <div>
-              <p className="text-sm font-bold text-slate-900">Messaggio WhatsApp ai clienti</p>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Scrive al cliente su WhatsApp quando confermi o cambi la sua prenotazione.
-              </p>
-            </div>
-            <input
-              type="checkbox"
-              checked={form.whatsappAbilitato}
-              onChange={(e) => {
-                const nextVal = e.target.checked;
-                setForm({ ...form, whatsappAbilitato: nextVal });
-                fetch("/api/impostazioni", {
-                  method: "PUT",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ whatsappAbilitato: nextVal }),
-                }).catch(() => {});
-              }}
-              className="shrink-0 w-5 h-5 accent-emerald-600 rounded cursor-pointer"
-            />
-          </div>
-
-          <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 text-xs text-slate-700 space-y-2">
-            <span className="text-emerald-800 font-bold block text-sm">Così lo vede il cliente:</span>
-            <div className="p-3 rounded-lg bg-white text-xs text-slate-800 leading-relaxed border border-emerald-200">
-              Gentile Marco, il tuo tavolo per 4 persone è confermato per oggi alle 20:30 da Osteria dei Tavoli! Guarda il menù qui: (link al menù)
-            </div>
-          </div>
         </div>
       )}
 
