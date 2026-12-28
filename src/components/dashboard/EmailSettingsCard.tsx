@@ -33,30 +33,30 @@ export default function EmailSettingsCard() {
   }
 
   return (
-    <div className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-xs space-y-4">
+    <div className="bg-white border border-slate-200/90 rounded-2xl p-3 sm:p-5 shadow-xs space-y-4">
       <div className="flex items-center justify-between pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2.5">
           <Mail className="w-4 h-4 text-emerald-600" />
-          <h2 className="text-sm font-bold text-slate-900">Canale Notifiche Email</h2>
+          <h2 className="text-sm font-bold text-slate-900">Email ai clienti</h2>
         </div>
         <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-          Taaaac Engine
+          Attivo
         </span>
       </div>
 
       <p className="text-xs text-slate-600 leading-relaxed">
-        Le conferme dei tavoli prenotati e i riepiloghi ai clienti vengono recapitati istantaneamente dai server certificati Taaaac con reputazione SPF e conformità DMARC garantita.
+        Le conferme dei tavoli e i promemoria arrivano ai clienti in automatico, da un indirizzo sicuro e riconosciuto: non devi configurare nulla.
       </p>
 
       <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2 text-xs">
         <div className="flex justify-between items-center text-slate-500">
-          <span>Casella Mittente Sito:</span>
+          <span>Indirizzo da cui scrivi:</span>
           <span className="font-mono text-emerald-700 font-semibold">noreply@tavoly.taaaac.eu</span>
         </div>
         <div className="flex justify-between items-center text-slate-500">
-          <span>Stato Consegna:</span>
+          <span>Invio email:</span>
           <span className="text-emerald-700 font-semibold flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Attivo & Certificato
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Attivo
           </span>
         </div>
       </div>
@@ -69,7 +69,7 @@ export default function EmailSettingsCard() {
         <div className="flex gap-2">
           <input
             type="email"
-            placeholder="ristorante@esempio.com"
+            placeholder="latuaemail@esempio.com"
             value={testEmail}
             onChange={(e) => setTestEmail(e.target.value)}
             className="flex-1 bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
@@ -97,14 +97,14 @@ export default function EmailSettingsCard() {
       </div>
 
       <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-        <span className="text-slate-500">Vuoi collegare il tuo dominio personalizzato?</span>
+        <span className="text-slate-500">Vuoi usare un tuo indirizzo email?</span>
         <a
           href="https://taaaac.eu/portal#domain"
           target="_blank"
           rel="noreferrer"
           className="text-emerald-700 hover:text-emerald-900 underline font-bold inline-flex items-center gap-1"
         >
-          Portale Taaaac <ExternalLink className="w-3 h-3" />
+          Apri il portale <ExternalLink className="w-3 h-3" />
         </a>
       </div>
     </div>

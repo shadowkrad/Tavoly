@@ -1093,9 +1093,9 @@ export default function TavolyImpostazioniPage() {
         <div className="bg-white border border-slate-200/90 rounded-2xl p-6 shadow-xs space-y-5">
           <div className="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200">
             <div>
-              <p className="text-sm font-bold text-slate-900">Notifiche Tavolo WhatsApp</p>
+              <p className="text-sm font-bold text-slate-900">Messaggio WhatsApp ai clienti</p>
               <p className="text-xs text-slate-500 mt-0.5">
-                Invia messaggio WhatsApp immediato al cliente alla conferma o modifica della prenotazione del tavolo.
+                Scrive al cliente su WhatsApp quando confermi o cambi la sua prenotazione.
               </p>
             </div>
             <input
@@ -1115,9 +1115,9 @@ export default function TavolyImpostazioniPage() {
           </div>
 
           <div className="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200 text-xs text-slate-700 space-y-2">
-            <span className="text-emerald-800 font-bold block text-sm">Messaggio Conferma Tavolo:</span>
-            <div className="p-3 rounded-lg bg-white font-mono text-[11px] text-slate-800 leading-relaxed border border-emerald-200">
-              Gentile &#123;&#123;nome_cliente&#125;&#125;, il tuo tavolo per &#123;&#123;numero_coperti&#125;&#125; persone è confermato per oggi alle ore &#123;&#123;orario&#125;&#125; da Osteria dei Tavoli! Consulta il menù digitale in anteprima: &#123;&#123;link_menu&#125;&#125;
+            <span className="text-emerald-800 font-bold block text-sm">Così lo vede il cliente:</span>
+            <div className="p-3 rounded-lg bg-white text-xs text-slate-800 leading-relaxed border border-emerald-200">
+              Gentile Marco, il tuo tavolo per 4 persone è confermato per oggi alle 20:30 da Osteria dei Tavoli! Guarda il menù qui: (link al menù)
             </div>
           </div>
         </div>
