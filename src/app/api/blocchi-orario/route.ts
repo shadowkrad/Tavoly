@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { puoOperare } from "@/lib/accesso";
-import { creaBlocchi, eliminaBlocco, elencaBlocchi, dataLocale } from "@/lib/blocchi-orario";
+import { creaBlocchi, aggiornaBlocco, eliminaBlocco, elencaBlocchi, dataLocale } from "@/lib/blocchi-orario";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +34,26 @@ export async function POST(req: NextRequest) {
     });
     if (!r.ok) return NextResponse.json({ error: r.errore }, { status: 400 });
     return NextResponse.json({ success: true, creati: r.creati });
+  } catch {
+    return NextResponse.json({ error: "Impossibile salvare il blocco" }, { status: 500 });
+  }
+}
+
+export async function PUT(req: NextRequest) {
+  if (!(await puoOperare())) return NextResponse.json({ error: "Non autorizzato" }, { status: 401 });
+  try {
+    const body = await req.json();
+    const id = String(body?.id || "");
+    if (!id) return NextResponse.json({ error: "Manca l'identificativo" }, { status: 400 });
+    const r = await aggiornaBlocco(id, {
+      data: String(body?.data || ""),
+      oraInizio: body?.oraInizio ? String(body.oraInizio) : null,
+      oraFine: body?.oraFine ? String(body.oraFine) : null,
+      motivo: body?.motivo ? String(body.motivo) : null,
+      operatoreId: body?.operatoreId ? String(body.operatoreId) : null,
+    });
+    if (!r.ok) return NextResponse.json({ error: r.errore }, { status: 400 });
+    return NextResponse.json({ success: true });
   } catch {
     return NextResponse.json({ error: "Impossibile salvare il blocco" }, { status: 500 });
   }
