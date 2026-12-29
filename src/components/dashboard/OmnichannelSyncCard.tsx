@@ -118,9 +118,6 @@ export default function OmnichannelSyncCard({
           <div>
             <h3 className="text-base font-bold text-gray-900 tracking-tight flex items-center gap-2">
               Sincronizzazione Social & Omnicanale
-              <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
-                Hub v1.1.0
-              </span>
             </h3>
             <p className="text-xs text-gray-500 mt-0.5">
               Aggiorna orari, aperture speciali e ferie all&apos;unisono su Google Maps, Facebook, Instagram e WhatsApp.
