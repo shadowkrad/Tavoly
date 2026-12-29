@@ -112,6 +112,28 @@ export async function creaBlocchi(input: {
   return { ok: true, creati: giorni.length };
 }
 
+/** Cambia un blocco esistente (giorno, fascia oraria, motivo, per chi). Senza orari = giornata intera. */
+export async function aggiornaBlocco(
+  id: string,
+  input: { data: string; oraInizio?: string | null; oraFine?: string | null; motivo?: string | null; operatoreId?: string | null }
+): Promise<{ ok: true } | { ok: false; errore: string }> {
+  if (!RE_DATA.test(input.data)) return { ok: false, errore: "Data non valida." };
+  const oraInizio = input.oraInizio || null;
+  const oraFine = input.oraFine || null;
+  if ((oraInizio && !oraFine) || (!oraInizio && oraFine)) return { ok: false, errore: "Indica sia l'ora di inizio sia quella di fine, oppure nessuna per bloccare tutto il giorno." };
+  if (oraInizio && oraFine) {
+    if (!RE_ORA.test(oraInizio) || !RE_ORA.test(oraFine)) return { ok: false, errore: "Orario non valido." };
+    if ((inMinuti(oraFine) as number) <= (inMinuti(oraInizio) as number)) return { ok: false, errore: "L'ora di fine deve essere dopo quella di inizio." };
+  }
+  await assicuraTabella();
+  const motivo = (input.motivo || "").trim().slice(0, 120) || null;
+  await prisma.$executeRawUnsafe(
+    `UPDATE "BloccoOrario" SET "data" = ?, "oraInizio" = ?, "oraFine" = ?, "motivo" = ?, "operatoreId" = ? WHERE "id" = ?`,
+    input.data, oraInizio, oraFine, motivo, input.operatoreId || null, id
+  );
+  return { ok: true };
+}
+
 export async function eliminaBlocco(id: string): Promise<void> {
   await assicuraTabella();
   await prisma.$executeRawUnsafe(`DELETE FROM "BloccoOrario" WHERE "id" = ?`, id);

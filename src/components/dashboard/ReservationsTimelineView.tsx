@@ -19,11 +19,12 @@ import {
   Clock3,
 } from "lucide-react";
 import { BookingItem, BookingTableOption } from "./BookingsManagementView";
-import { BlocchiDelGiorno, type Blocco } from "./BlocchiOrario";
+import { BlocchiDelGiorno, DettaglioBlocco, type Blocco } from "./BlocchiOrario";
 import { CustomerProfileMapItem } from "@/components/ReservationsList";
 
 interface ReservationsTimelineViewProps {
   blocchi?: Blocco[];
+  onBlocchiCambiati?: () => void;
   reservations: BookingItem[];
   tables: BookingTableOption[];
   customerProfiles: Record<string, CustomerProfileMapItem>;
@@ -107,6 +108,7 @@ export function ReservationsTimelineView({
   tables,
   customerProfiles,
   blocchi = [],
+  onBlocchiCambiati,
   onSelectReservation,
   onOpenNewModal,
 }: ReservationsTimelineViewProps) {
@@ -119,6 +121,21 @@ export function ReservationsTimelineView({
 
   // Modalità Giorno o Settimana
   // Fasce chiuse dal titolare (solo avviso visivo: lo staff può sempre prenotare)
+  const [bloccoAperto, setBloccoAperto] = useState<Blocco | null>(null);
+  const bloccoDelloSlot = (giorno: string, slot: string): Blocco | null => {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(slot);
+    if (!m) return null;
+    const t = Number(m[1]) * 60 + Number(m[2]);
+    return (
+      blocchi.find((b) => {
+        if (b.data !== giorno) return false;
+        if (!b.oraInizio || !b.oraFine) return true;
+        const [h1, m1] = b.oraInizio.split(":").map(Number);
+        const [h2, m2] = b.oraFine.split(":").map(Number);
+        return t >= h1 * 60 + m1 && t < h2 * 60 + m2;
+      }) || null
+    );
+  };
   const slotBloccato = (giorno: string, slot: string): boolean => {
     const m = /^(\d{1,2}):(\d{2})$/.exec(slot);
     if (!m) return false;
@@ -458,7 +475,7 @@ export function ReservationsTimelineView({
       {/* SUB-VIEW: GRIGLIA GIORNO (TIMELINE TAVOLI / FASCE ORARIE) */}
       {subMode === "GIORNO" && (
         <div className="space-y-3">
-        <BlocchiDelGiorno blocchi={blocchi} giorno={parseYMD(selectedDate)} />
+        <BlocchiDelGiorno blocchi={blocchi} giorno={parseYMD(selectedDate)} onSelect={setBloccoAperto} />
         <div className="bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden">
           <div className="overflow-x-auto [scrollbar-width:thin]">
             <table className="w-full border-collapse min-w-[700px]">
@@ -510,12 +527,14 @@ export function ReservationsTimelineView({
                       <tr
                         className="hover:bg-slate-50/50 transition-colors"
                         style={bloccata ? { backgroundImage: "repeating-linear-gradient(135deg, rgba(100,116,139,0.14) 0 6px, transparent 6px 12px)" } : undefined}
-                        title={bloccata ? "Fascia bloccata: online non si prenota (lo staff sì)" : undefined}
+                        title={bloccata ? "Fascia bloccata: online non si prenota (lo staff sì). Tocca l'orario per modificarla o toglierla" : undefined}
                       >
                         {/* Colonna Orario a sinistra sticky */}
                         <td className="p-2.5 font-bold text-slate-700 sticky left-0 bg-white z-10 border-r border-slate-200 flex items-center gap-1.5 shadow-[2px_0_4px_-2px_rgba(0,0,0,0.05)]">
                           <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                          <span>{slot}</span>{bloccata && <span title="Fascia bloccata">⛔</span>}
+                          <span>{slot}</span>{bloccata && (
+                            <button type="button" title="Modifica o togli il blocco" className="cursor-pointer" onClick={() => { const b = bloccoDelloSlot(selectedDate, slot); if (b) setBloccoAperto(b); }}>⛔</button>
+                          )}
                         </td>
 
                         {/* Celle dei tavoli */}
@@ -636,7 +655,7 @@ export function ReservationsTimelineView({
               >
                 {/* Giorno Header */}
                 <div className="pb-2.5 border-b border-slate-100">
-                  <BlocchiDelGiorno blocchi={blocchi} giorno={d} />
+                  <BlocchiDelGiorno blocchi={blocchi} giorno={d} onSelect={setBloccoAperto} />
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-black text-slate-900 capitalize">
                       {d.toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "short" })}
@@ -733,6 +752,14 @@ export function ReservationsTimelineView({
             );
           })}
         </div>
+      )}
+
+      {bloccoAperto && (
+        <DettaglioBlocco
+          blocco={bloccoAperto}
+          onChiudi={() => setBloccoAperto(null)}
+          onCambiato={() => onBlocchiCambiati?.()}
+        />
       )}
     </div>
   );

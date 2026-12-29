@@ -411,6 +411,7 @@ export function BookingsManagementView({
           tables={tables}
           customerProfiles={customerProfiles}
           blocchi={blocchiOrario}
+          onBlocchiCambiati={ricaricaBlocchi}
           onSelectReservation={(r) => setDetailReservation(r)}
           onOpenNewModal={(params) => {
             setNewReservationParams(params || null);
